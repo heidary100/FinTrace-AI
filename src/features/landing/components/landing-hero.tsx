@@ -22,7 +22,7 @@ export function LandingHero() {
           Autonomous Financial Intelligence System
         </span>
 
-        <h1 className="font-serif text-5xl sm:text-6xl font-semibold tracking-tight leading-[1.05]">
+        <h1 className="text-hero">
           FinanceAgent
         </h1>
 
@@ -30,7 +30,7 @@ export function LandingHero() {
           Autonomous Financial Intelligence System
         </p>
 
-        <p className="text-base text-foreground/70 max-w-2xl mx-auto leading-relaxed">
+        <p className="text-body text-foreground/70 max-w-2xl mx-auto">
           Analyze SEC filings using an autonomous AI agent that plans, retrieves,
           and executes financial analysis workflows.
         </p>
@@ -39,7 +39,7 @@ export function LandingHero() {
           {BADGES.map(({ icon: Icon, label }) => (
             <div
               key={label}
-              className="flex items-center gap-2 rounded-lg border border-border/50 bg-card/40 px-4 py-2 text-sm text-muted-foreground backdrop-blur-sm transition-all hover:border-border hover:bg-card/70 hover:text-foreground"
+              className="glass-card glass-card-hover flex items-center gap-2 px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
             >
               <Icon className="size-4 text-primary/80" />
               {label}

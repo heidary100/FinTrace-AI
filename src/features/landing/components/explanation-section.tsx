@@ -28,31 +28,32 @@ export function ExplanationSection() {
     <section className="px-6 py-20 border-t border-border/30">
       <div className="max-w-5xl mx-auto">
         <div className="text-center mb-16">
-          <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          <span className="text-label">
             System Overview
           </span>
-          <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight mt-3">
+          <h2 className="text-heading mt-3">
             Not a Chatbot. A Financial Analysis Engine.
           </h2>
-          <p className="text-base text-muted-foreground mt-4 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-body text-muted-foreground mt-4 max-w-2xl mx-auto">
             FinanceAgent combines SEC filing retrieval, structured data extraction,
             and autonomous tool orchestration to produce research-grade financial analysis.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {PILLARS.map(({ icon: Icon, title, body }) => (
+          {PILLARS.map(({ icon: Icon, title, body }, i) => (
             <div
               key={title}
-              className="group relative rounded-2xl border border-border/40 bg-card/30 p-6 backdrop-blur-sm transition-all hover:border-border/70 hover:bg-card/50"
+              className="glass-card glass-card-hover group relative p-6 animate-fade-in-up"
+              style={{ animationDelay: `${i * 100}ms` }}
             >
               <div className="flex items-center gap-3 mb-3">
                 <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/20 transition-all group-hover:bg-primary/15 group-hover:ring-primary/30">
                   <Icon className="size-4 text-primary" />
                 </div>
-                <h3 className="font-serif text-lg font-semibold">{title}</h3>
+                <h3 className="text-subheading">{title}</h3>
               </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-body text-muted-foreground">
                 {body}
               </p>
             </div>

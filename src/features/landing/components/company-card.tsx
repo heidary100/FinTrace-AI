@@ -41,14 +41,15 @@ export function CompanyCard({ company, onSelect, disabled = false, isSelected = 
       onClick={() => onSelect(company.ticker)}
       disabled={disabled}
       className={cn(
-        "group relative flex flex-col text-left rounded-2xl border bg-card/40 p-5 backdrop-blur-sm",
+        "glass-card group relative flex flex-col text-left p-5",
         "transition-all duration-300",
-        "hover:bg-card/60 hover:border-border hover:shadow-xl hover:-translate-y-1 hover:scale-[1.02]",
+        "hover:shadow-xl hover:-translate-y-1 hover:scale-[1.02]",
+        "active:scale-[0.99] active:translate-y-0",
         "disabled:opacity-50 disabled:pointer-events-none disabled:hover:scale-100 disabled:hover:translate-y-0",
         tier.glow,
         isSelected
           ? cn("border-primary/40 ring-1 bg-primary/5", tier.ring)
-          : "border-border/40",
+          : "",
       )}
     >
       {/* Header row */}
@@ -67,13 +68,13 @@ export function CompanyCard({ company, onSelect, disabled = false, isSelected = 
       </div>
 
       {/* Company name */}
-      <h3 className="font-serif text-lg font-semibold mb-1">{company.name}</h3>
+      <h3 className="text-subheading mb-1">{company.name}</h3>
 
       {/* Sector */}
       <p className="text-xs text-muted-foreground mb-3 font-medium">{company.sector}</p>
 
       {/* Description */}
-      <p className="text-sm text-muted-foreground/80 leading-relaxed line-clamp-2 mb-3">
+      <p className="text-body text-muted-foreground/80 line-clamp-2 mb-3">
         {company.description}
       </p>
 

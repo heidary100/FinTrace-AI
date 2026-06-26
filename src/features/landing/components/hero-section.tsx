@@ -219,13 +219,13 @@ export function HeroSection() {
         {/* Company Selection */}
         <div className="max-w-6xl mx-auto w-full">
           <div className="text-center mb-10">
-            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <span className="text-label">
               Company Selection
             </span>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight mt-2">
+            <h2 className="text-heading mt-2">
               Select a Company to Analyze
             </h2>
-            <p className="text-sm text-muted-foreground mt-2">
+            <p className="text-body text-muted-foreground mt-2">
               Each analysis retrieves the latest SEC 10-K filing and produces a structured report.
             </p>
           </div>
