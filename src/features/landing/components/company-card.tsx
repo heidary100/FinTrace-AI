@@ -1,36 +1,67 @@
 "use client";
 
-import { TrendingUp, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Company } from "@/types";
+import type { Company, CompanyTier } from "@/types";
+import { CompanyIcon } from "./company-icons";
+
+export const TIER_STYLES: Record<CompanyTier, { accent: string; glow: string; ring: string; badge: string }> = {
+  tech: {
+    accent: "text-sky-400",
+    glow: "group-hover:shadow-sky-500/10",
+    ring: "ring-sky-500/20",
+    badge: "bg-sky-500/10 text-sky-400",
+  },
+  financial: {
+    accent: "text-emerald-400",
+    glow: "group-hover:shadow-emerald-500/10",
+    ring: "ring-emerald-500/20",
+    badge: "bg-emerald-500/10 text-emerald-400",
+  },
+  diversified: {
+    accent: "text-amber-400",
+    glow: "group-hover:shadow-amber-500/10",
+    ring: "ring-amber-500/20",
+    badge: "bg-amber-500/10 text-amber-400",
+  },
+};
 
 interface CompanyCardProps {
   company: Company;
   onSelect: (ticker: string) => void;
-  disabled: boolean;
-  isSelected: boolean;
+  disabled?: boolean;
+  isSelected?: boolean;
 }
 
-export function CompanyCard({ company, onSelect, disabled, isSelected }: CompanyCardProps) {
+export function CompanyCard({ company, onSelect, disabled = false, isSelected = false }: CompanyCardProps) {
+  const tier = TIER_STYLES[company.tier];
+
   return (
     <button
       onClick={() => onSelect(company.ticker)}
       disabled={disabled}
       className={cn(
         "group relative flex flex-col text-left rounded-2xl border bg-card/40 p-5 backdrop-blur-sm",
-        "transition-all duration-300 hover:bg-card/60 hover:border-border hover:shadow-lg hover:-translate-y-0.5",
-        "disabled:opacity-50 disabled:pointer-events-none",
+        "transition-all duration-300",
+        "hover:bg-card/60 hover:border-border hover:shadow-xl hover:-translate-y-1 hover:scale-[1.02]",
+        "disabled:opacity-50 disabled:pointer-events-none disabled:hover:scale-100 disabled:hover:translate-y-0",
+        tier.glow,
         isSelected
-          ? "border-primary/40 ring-1 ring-primary/20 bg-primary/5"
+          ? cn("border-primary/40 ring-1 bg-primary/5", tier.ring)
           : "border-border/40",
       )}
     >
       {/* Header row */}
       <div className="flex items-center justify-between mb-4">
-        <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/15 transition-all group-hover:bg-primary/15 group-hover:ring-primary/25">
-          <TrendingUp className="size-5 text-primary" />
+        <div className={cn(
+          "flex size-10 items-center justify-center rounded-xl ring-1 transition-all",
+          "bg-primary/5 group-hover:bg-primary/10",
+          tier.ring,
+          "group-hover:ring-primary/30",
+        )}>
+          <CompanyIcon name={company.icon} className={cn("size-5 transition-colors", tier.accent)} />
         </div>
-        <span className="font-mono text-xs font-semibold text-muted-foreground tabular-nums">
+        <span className="font-mono text-xs font-semibold text-muted-foreground tabular-nums rounded-md bg-muted/50 px-2 py-0.5">
           {company.ticker}
         </span>
       </div>
@@ -42,9 +73,16 @@ export function CompanyCard({ company, onSelect, disabled, isSelected }: Company
       <p className="text-xs text-muted-foreground mb-3 font-medium">{company.sector}</p>
 
       {/* Description */}
-      <p className="text-sm text-muted-foreground/80 leading-relaxed line-clamp-2 mb-4">
+      <p className="text-sm text-muted-foreground/80 leading-relaxed line-clamp-2 mb-3">
         {company.description}
       </p>
+
+      {/* Market note (optional) */}
+      {company.marketNote && (
+        <p className={cn("text-xs mb-3 leading-relaxed line-clamp-1", tier.accent, "opacity-80")}>
+          {company.marketNote}
+        </p>
+      )}
 
       {/* Footer */}
       <div className="mt-auto flex items-center gap-1.5 text-xs text-primary/70 transition-all group-hover:text-primary">

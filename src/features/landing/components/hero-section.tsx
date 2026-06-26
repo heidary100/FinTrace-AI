@@ -3,12 +3,11 @@
 import { useState, useRef, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
-import { COMPANIES } from "@/types";
 import type { ActivityStep } from "@/types/agent-activity";
 import type { AgentReport } from "@/agents/framework";
 import type { AgentEvent, ToolInvocationEvent } from "@/agents/financial-agent";
 import type { CompanyProfile } from "@/services/company-profile";
-import { CompanyCard } from "./company-card";
+import { CompanyGrid } from "./company-grid";
 import { AgentActivitySidebar } from "@/features/agent-activity";
 import { ReportViewer } from "@/features/report-viewer";
 import { CompanyProfileCard } from "@/features/company-profile";
@@ -231,17 +230,13 @@ export function HeroSection() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {COMPANIES.map((company) => (
-              <CompanyCard
-                key={company.ticker}
-                company={company}
-                onSelect={handleSelect}
-                disabled={loading}
-                isSelected={selectedTicker === company.ticker}
-              />
-            ))}
-          </div>
+          <CompanyGrid
+            onSelect={handleSelect}
+            disabled={loading}
+            selectedTicker={selectedTicker}
+            groupByTier
+            columns={4}
+          />
         </div>
 
         {profile && !report && (
