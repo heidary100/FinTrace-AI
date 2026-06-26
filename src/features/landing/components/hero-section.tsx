@@ -69,21 +69,19 @@ export function HeroSection() {
             try {
               const data = JSON.parse(line);
 
-              if (data.type === "plan") {
-                // Replace steps with the plan (all pending)
-                const planSteps = (data.steps as { id: string; label: string }[]).map(
-                  (s) => ({ id: s.id, label: s.label, status: "pending" as const }),
-                );
-                setSteps(planSteps);
-              } else if (data.type === "step") {
+              if (data.type === "step") {
                 const ev = data as Extract<AgentEvent, { type: "step" }>;
-                setSteps((prev) =>
-                  prev.map((s) =>
-                    s.id === ev.id
-                      ? { ...s, status: ev.status, details: ev.details }
-                      : s,
-                  ),
-                );
+                setSteps((prev) => {
+                  const existing = prev.find((s) => s.id === ev.id);
+                  if (existing) {
+                    return prev.map((s) =>
+                      s.id === ev.id
+                        ? { ...s, status: ev.status, details: ev.details }
+                        : s,
+                    );
+                  }
+                  return [...prev, { id: ev.id, label: ev.label, status: ev.status, details: ev.details }];
+                });
               } else if (data.type === "text-delta") {
                 const ev = data as Extract<AgentEvent, { type: "text-delta" }>;
                 setStreamingText((prev) => prev + ev.text);

@@ -1,9 +1,15 @@
 export { calculateFinancialRatios } from "./financial-ratios";
+export { calculateGrowthMetrics } from "./calculate-growth-metrics";
 export {
-  builtinTools,
+  agentTools,
   searchLatest10KTool,
+  getLatest10QTool,
   extractFinancialStatementsTool,
   extractRiskFactorsTool,
-  extractManagementDiscussionTool,
-  getXbrlStatementsTool,
+  extractBusinessOverviewTool,
+  calculateFinancialRatiosTool,
+  calculateGrowthMetricsTool,
+} from "./ai-tools";
+export {
+  builtinTools,
 } from "./registry";
