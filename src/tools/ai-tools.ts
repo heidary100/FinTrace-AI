@@ -3,8 +3,8 @@ import { z } from "zod";
 import {
   searchLatest10K,
   getLatest10Q,
-  extractSection,
 } from "@/services/sec-edgar.service";
+import { extractFinancials } from "@/services/sec-financials.service";
 import { calculateFinancialRatios } from "./financial-ratios";
 import { calculateGrowthMetrics } from "./calculate-growth-metrics";
 
@@ -40,58 +40,24 @@ export const getLatest10QTool = tool({
   },
 });
 
-export const extractFinancialStatementsTool = tool({
+export const extractFinancialDataTool = tool({
   description:
-    "Extract Item 8 (Financial Statements and Supplementary Data) from a 10-K filing. " +
-    "Provide the linkToHtml URL from a previous searchLatest10K result.",
+    "Fetch structured financial data from SEC EDGAR XBRL company facts for " +
+    "a given ticker. Returns normalized arrays (revenue, netIncome, assets, " +
+    "liabilities, cashFlow) aligned by fiscal year from the latest annual periods.",
   inputSchema: zodSchema(
     z.object({
-      filingUrl: z.string().describe("The linkToHtml URL from a filing search result"),
+      ticker: z.string().describe("Stock ticker symbol (e.g. AAPL, MSFT)"),
     }),
   ),
-  async execute({ filingUrl }) {
-    const result = await extractSection(filingUrl, "8");
-    if ("code" in result) throw new Error(result.message);
-    return { section: result.section, contentLength: result.contentLength };
-  },
-});
-
-export const extractRiskFactorsTool = tool({
-  description:
-    "Extract Item 1A (Risk Factors) from a 10-K filing. " +
-    "Provide the linkToHtml URL from a previous searchLatest10K result.",
-  inputSchema: zodSchema(
-    z.object({
-      filingUrl: z.string().describe("The linkToHtml URL from a filing search result"),
-    }),
-  ),
-  async execute({ filingUrl }) {
-    const result = await extractSection(filingUrl, "1A");
-    if ("code" in result) throw new Error(result.message);
-    return { section: result.section, contentLength: result.contentLength };
-  },
-});
-
-export const extractBusinessOverviewTool = tool({
-  description:
-    "Extract Item 1 (Business Overview) from a 10-K filing. " +
-    "Provide the linkToHtml URL from a previous searchLatest10K result. " +
-    "Returns the business description including operations, strategy, and competitive landscape.",
-  inputSchema: zodSchema(
-    z.object({
-      filingUrl: z.string().describe("The linkToHtml URL from a filing search result"),
-    }),
-  ),
-  async execute({ filingUrl }) {
-    const result = await extractSection(filingUrl, "1");
-    if ("code" in result) throw new Error(result.message);
-    return { section: result.section, contentLength: result.contentLength };
+  async execute({ ticker }) {
+    return extractFinancials(ticker);
   },
 });
 
 export const calculateFinancialRatiosTool = tool({
   description:
-    "Calculate key financial ratios from extracted financial statement figures. " +
+    "Calculate key financial ratios from financial statement figures. " +
     "Returns profitability, liquidity, leverage, efficiency, and cash flow ratios. " +
     "Provide numeric values for as many fields as available.",
   inputSchema: zodSchema(
@@ -137,9 +103,7 @@ export const calculateGrowthMetricsTool = tool({
 export const agentTools = {
   searchLatest10K: searchLatest10KTool,
   getLatest10Q: getLatest10QTool,
-  extractFinancialStatements: extractFinancialStatementsTool,
-  extractRiskFactors: extractRiskFactorsTool,
-  extractBusinessOverview: extractBusinessOverviewTool,
+  extractFinancialData: extractFinancialDataTool,
   calculateFinancialRatios: calculateFinancialRatiosTool,
   calculateGrowthMetrics: calculateGrowthMetricsTool,
 };
