@@ -32,6 +32,7 @@ const CONCEPT_MAP: Record<string, string[]> = {
   ],
   operatingCashFlow: [
     "NetCashProvidedByOperatingActivities",
+    "NetCashProvidedByUsedInOperatingActivities",
     "NetCashFromOperatingActivities",
     "CashFlowsFromOperatingUsedInOperatingActivities",
   ],
@@ -127,13 +128,22 @@ export async function extractFinancials(tickerOrCik: string): Promise<Normalized
       headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
     });
     if (!res.ok) throw new Error(`Company facts fetch failed (${res.status})`);
-    return res.json() as Promise<{ facts?: { usGaap?: Record<string, RawConcept> } }>;
+    return res.json() as Promise<Record<string, unknown>>;
   });
-  const usGaap = data.facts?.usGaap ?? {};
+
+  const rawFacts = (data as any)?.facts;
+  if (!rawFacts) throw new Error("No facts field in SEC response");
+
+  const usGaap: Record<string, RawConcept> = rawFacts["us-gaap"] ?? {};
+  const topKeys = Object.keys(usGaap).slice(0, 20);
+  console.log(`[sec-financials] us-gaap keys (first 20):`, topKeys);
 
   const raw: Record<string, RawFact[]> = {};
   for (const [key, candidates] of Object.entries(CONCEPT_MAP)) {
-    raw[key] = filterAnnual(pickFacts(usGaap, candidates));
+    const picked = pickFacts(usGaap, candidates);
+    console.log(`[sec-financials] ${key}: found ${picked.length} raw facts via tags [${candidates.join(", ")}]`);
+    raw[key] = filterAnnual(picked);
+    console.log(`[sec-financials] ${key}: ${raw[key].length} annual facts, sample:`, raw[key].slice(-3).map((f) => ({ fy: f.fy, val: f.val })));
   }
 
   // Compute equity from assets - liabilities if not found
@@ -155,13 +165,14 @@ export async function extractFinancials(tickerOrCik: string): Promise<Normalized
     .map((a) => a.map((f) => `FY${f.fy}`));
   const periods = allPeriodSets.sort((a, b) => b.length - a.length)[0] ?? [];
 
+  const MAX_PERIODS = 10;
   const extract = (arr: RawFact[], periodsCount: number): number[] => {
     if (arr.length === 0) return [];
     const sorted = [...arr].sort((a, b) => (a.fy ?? 0) - (b.fy ?? 0));
-    return sorted.slice(-periodsCount).map((f) => f.val);
+    return sorted.slice(-Math.min(periodsCount, MAX_PERIODS)).map((f) => f.val);
   };
 
-  const count = periods.length;
+  const count = Math.min(periods.length, MAX_PERIODS);
 
   return {
     revenue: extract(raw.revenue, count),

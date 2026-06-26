@@ -100,7 +100,8 @@ export async function getCompanyFacts(ticker: string): Promise<CompanyFactsResul
     return res.json() as Promise<Record<string, unknown>>;
   });
 
-  const usGaap = ((data as any).facts?.usGaap ?? {}) as Record<string, any>;
+  const rawFacts = (data as any)?.facts;
+  const usGaap = (rawFacts?.["us-gaap"] ?? {}) as Record<string, any>;
   const facts: CompanyFactsResult["facts"] = {};
   for (const [key, entry] of Object.entries(usGaap)) {
     const unitKeys = Object.keys(entry.units ?? {});
