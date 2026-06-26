@@ -1,9 +1,11 @@
-import { HeroSection } from "@/features/landing";
+import { LandingHero, ExplanationSection, HeroSection } from "@/features/landing";
 
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col">
+    <>
+      <LandingHero />
+      <ExplanationSection />
       <HeroSection />
-    </main>
+    </>
   );
 }

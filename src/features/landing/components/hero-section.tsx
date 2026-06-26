@@ -8,7 +8,7 @@ import type { ActivityStep } from "@/types/agent-activity";
 import type { AgentReport } from "@/agents/framework";
 import type { AgentEvent, ToolInvocationEvent } from "@/agents/financial-agent";
 import type { CompanyProfile } from "@/services/company-profile";
-import { CompanyButton } from "./company-button";
+import { CompanyCard } from "./company-card";
 import { AgentActivitySidebar } from "@/features/agent-activity";
 import { ReportViewer } from "@/features/report-viewer";
 import { CompanyProfileCard } from "@/features/company-profile";
@@ -216,17 +216,24 @@ export function HeroSection() {
   return (
     <div className="flex flex-1">
       {/* Main content */}
-      <section className="flex flex-col items-center flex-1 px-6 py-16 sm:py-24 min-w-0">
-        <div className="max-w-2xl mx-auto text-center space-y-8 w-full">
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl bg-gradient-to-b from-foreground to-foreground/70 bg-clip-text text-transparent">
-            Financial Intelligence Agent
-          </h1>
-          <p className="text-lg text-muted-foreground max-w-lg mx-auto">
-            Analyze SEC filings using an autonomous AI agent.
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4">
+      <section className="flex flex-col flex-1 px-6 py-16 sm:py-20 min-w-0">
+        {/* Company Selection */}
+        <div className="max-w-6xl mx-auto w-full">
+          <div className="text-center mb-10">
+            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Company Selection
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight mt-2">
+              Select a Company to Analyze
+            </h2>
+            <p className="text-sm text-muted-foreground mt-2">
+              Each analysis retrieves the latest SEC 10-K filing and produces a structured report.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {COMPANIES.map((company) => (
-              <CompanyButton
+              <CompanyCard
                 key={company.ticker}
                 company={company}
                 onSelect={handleSelect}

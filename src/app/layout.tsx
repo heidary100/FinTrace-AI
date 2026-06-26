@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, IBM_Plex_Serif, Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { Header } from "@/features/layout";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-sans",
   subsets: ["latin"],
+});
+
+const plexSerif = IBM_Plex_Serif({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
@@ -15,9 +21,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Financial Intelligence Agent",
+  title: "FinanceAgent — Autonomous Financial Intelligence System",
   description:
-    "Analyze SEC filings using an autonomous AI agent. Get structured reports, risk assessments, and investment recommendations.",
+    "An autonomous AI agent that plans, retrieves, and executes financial analysis workflows on SEC filings. Not a chatbot — a research-grade analysis system.",
 };
 
 export default function RootLayout({
@@ -28,7 +34,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      className={`${inter.variable} ${plexSerif.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Header />
