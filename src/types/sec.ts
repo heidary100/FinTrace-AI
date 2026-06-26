@@ -1,12 +1,21 @@
 export interface SecFiling {
-  accessionNumber: string;
-  filingDate: string;
-  reportDate: string;
-  form: string;
-  primaryDocument: string;
-  url: string;
-  urlPrimaryDocument: string;
-  size: number;
+  accessionNo: string;
+  cik: string;
+  ticker: string;
+  companyName: string;
+  companyNameLong: string;
+  formType: string;
+  description: string;
+  filedAt: string;
+  periodOfReport: string;
+  linkToHtml: string;
+  linkToTxt: string;
+  linkToFilingDetails: string;
+}
+
+export interface SecQueryResult {
+  total: { value: number };
+  filings: SecFiling[];
 }
 
 export interface Latest10KResult {
@@ -16,35 +25,23 @@ export interface Latest10KResult {
   filing: SecFiling;
 }
 
-export interface FilingDocument {
-  ticker: string;
-  filing: SecFiling;
-  content: string;
-  contentLength: number;
-}
-
-export interface RiskFactorsSection {
-  ticker: string;
-  filingDate: string;
+export interface ExtractedSection {
+  accessionNo: string;
   section: string;
   content: string;
   contentLength: number;
 }
 
-export interface ManagementDiscussionSection {
-  ticker: string;
-  filingDate: string;
-  section: string;
-  content: string;
-  contentLength: number;
+export interface XbrlStatement {
+  statement: string;
+  period: string;
+  values: Record<string, number | null>;
 }
 
-export interface FinancialStatementsSection {
+export interface XbrlStatements {
+  accessionNo: string;
   ticker: string;
-  filingDate: string;
-  section: string;
-  content: string;
-  contentLength: number;
+  statements: XbrlStatement[];
 }
 
 export interface SecError {

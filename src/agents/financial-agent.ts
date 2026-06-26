@@ -4,9 +4,8 @@ import { builtinTools } from "@/tools/registry";
 import { calculateFinancialRatios } from "@/tools/financial-ratios";
 import {
   searchLatest10K,
-  extractFinancialStatements,
-  extractRiskFactors,
-} from "@/services/sec";
+  extractSection,
+} from "@/services/sec-api";
 import {
   AgentRuntime,
   type AgentContext,
@@ -119,8 +118,8 @@ export class FinancialAgent {
     emit(onProgress, "download", "completed");
     emit(onProgress, "financials", "in-progress");
 
-    // Phase 2: Extract financial statements
-    const statements = await extractFinancialStatements(ticker);
+    // Phase 2: Extract financial statements (Item 8)
+    const statements = await extractSection(filing.filing.linkToHtml, "8");
     if ("code" in statements) {
       emit(onProgress, "financials", "error", statements.message);
       context.errors.set("financialStatements", statements.message);
@@ -131,8 +130,8 @@ export class FinancialAgent {
 
     emit(onProgress, "risks", "in-progress");
 
-    // Phase 3: Extract risk factors
-    const riskFactors = await extractRiskFactors(ticker);
+    // Phase 3: Extract risk factors (Item 1A)
+    const riskFactors = await extractSection(filing.filing.linkToHtml, "1A");
     if ("code" in riskFactors) {
       emit(onProgress, "risks", "error", riskFactors.message);
       context.errors.set("riskFactors", riskFactors.message);
