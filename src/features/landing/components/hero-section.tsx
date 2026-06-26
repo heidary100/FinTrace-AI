@@ -8,13 +8,14 @@ import type { ActivityStep } from "@/types/agent-activity";
 import type { AgentReport } from "@/agents/framework";
 import type { AgentEvent } from "@/agents/financial-agent";
 import { CompanyButton } from "./company-button";
-import { AgentActivity } from "@/features/agent-activity";
+import { AgentActivitySidebar } from "@/features/agent-activity";
 import { ReportViewer } from "@/features/report-viewer";
 import { AgentAvatar } from "@/features/layout";
 
 export function HeroSection() {
   const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(false);
   const [steps, setSteps] = useState<ActivityStep[]>([]);
   const [report, setReport] = useState<AgentReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +31,7 @@ export function HeroSection() {
     setStreamingText("");
     setReportVisible(false);
     setSteps([]);
+    setSidebarVisible(true);
     setLoading(true);
 
     toast.promise(
@@ -71,16 +73,17 @@ export function HeroSection() {
 
               if (data.type === "step") {
                 const ev = data as Extract<AgentEvent, { type: "step" }>;
+                const now = Date.now();
                 setSteps((prev) => {
                   const existing = prev.find((s) => s.id === ev.id);
                   if (existing) {
                     return prev.map((s) =>
                       s.id === ev.id
-                        ? { ...s, status: ev.status, details: ev.details }
+                        ? { ...s, status: ev.status, details: ev.details, timestamp: now }
                         : s,
                     );
                   }
-                  return [...prev, { id: ev.id, label: ev.label, status: ev.status, details: ev.details }];
+                  return [...prev, { id: ev.id, label: ev.label, status: ev.status, details: ev.details, timestamp: now }];
                 });
               } else if (data.type === "text-delta") {
                 const ev = data as Extract<AgentEvent, { type: "text-delta" }>;
@@ -120,69 +123,76 @@ export function HeroSection() {
   }, []);
 
   return (
-    <section className="flex flex-col items-center flex-1 px-6 py-16 sm:py-24">
-      <div className="max-w-2xl mx-auto text-center space-y-8 w-full">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl bg-gradient-to-b from-foreground to-foreground/70 bg-clip-text text-transparent">
-          Financial Intelligence Agent
-        </h1>
-        <p className="text-lg text-muted-foreground max-w-lg mx-auto">
-          Analyze SEC filings using an autonomous AI agent.
-        </p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4">
-          {COMPANIES.map((company) => (
-            <CompanyButton
-              key={company.ticker}
-              company={company}
-              onSelect={handleSelect}
-              disabled={loading}
-              isSelected={selectedTicker === company.ticker}
-            />
-          ))}
-        </div>
-      </div>
-
-      {loading && (
-        <div className="mt-12 max-w-lg w-full mx-auto space-y-6 animate-fade-in">
-          <div className="flex items-center justify-center gap-4">
-            <AgentAvatar active />
-            <div className="text-sm text-muted-foreground animate-glow-pulse">
-              Analysing {selectedTicker}...
-            </div>
-          </div>
-          {steps.length > 0 && <AgentActivity steps={steps} title="Analysis Progress" />}
-        </div>
-      )}
-
-      {streamingText && loading && (
-        <div className="mt-8 max-w-3xl w-full mx-auto">
-          <div className="rounded-lg border bg-card/50 p-6 animate-fade-in">
-            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-              Live Preview
-            </div>
-            <div className="text-sm leading-relaxed space-y-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_p]:my-1 [&_strong]:font-semibold opacity-70">
-              <ReactMarkdown>{streamingText}</ReactMarkdown>
-            </div>
+    <div className="flex flex-1">
+      {/* Main content */}
+      <section className="flex flex-col items-center flex-1 px-6 py-16 sm:py-24 min-w-0">
+        <div className="max-w-2xl mx-auto text-center space-y-8 w-full">
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl bg-gradient-to-b from-foreground to-foreground/70 bg-clip-text text-transparent">
+            Financial Intelligence Agent
+          </h1>
+          <p className="text-lg text-muted-foreground max-w-lg mx-auto">
+            Analyze SEC filings using an autonomous AI agent.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4">
+            {COMPANIES.map((company) => (
+              <CompanyButton
+                key={company.ticker}
+                company={company}
+                onSelect={handleSelect}
+                disabled={loading}
+                isSelected={selectedTicker === company.ticker}
+              />
+            ))}
           </div>
         </div>
-      )}
 
-      {error && (
-        <div className="mt-12 max-w-lg w-full mx-auto animate-fade-in">
-          <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-400">
-            {error}
+        {loading && (
+          <div className="mt-12 max-w-lg w-full mx-auto space-y-6 animate-fade-in">
+            <div className="flex items-center justify-center gap-4">
+              <AgentAvatar active />
+              <div className="text-sm text-muted-foreground animate-glow-pulse">
+                Analysing {selectedTicker}...
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {report && (
-        <div
-          className={`mt-12 max-w-4xl w-full mx-auto transition-all duration-500 ${
-            reportVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-          }`}
-        >
-          <ReportViewer ticker={selectedTicker ?? ""} report={report} />
-        </div>
+        {streamingText && loading && (
+          <div className="mt-8 max-w-3xl w-full mx-auto">
+            <div className="rounded-lg border bg-card/50 p-6 animate-fade-in">
+              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+                Live Preview
+              </div>
+              <div className="text-sm leading-relaxed space-y-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_p]:my-1 [&_strong]:font-semibold opacity-70">
+                <ReactMarkdown>{streamingText}</ReactMarkdown>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-12 max-w-lg w-full mx-auto animate-fade-in">
+            <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-400">
+              {error}
+            </div>
+          </div>
+        )}
+
+        {report && (
+          <div
+            className={`mt-12 max-w-4xl w-full mx-auto transition-all duration-500 ${
+              reportVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+            }`}
+          >
+            <ReportViewer ticker={selectedTicker ?? ""} report={report} />
+          </div>
+        )}
+      </section>
+
+      {/* Sidebar */}
+      {sidebarVisible && (loading || error || report) && (
+        <AgentActivitySidebar steps={steps} />
       )}
-    </section>
+    </div>
   );
 }
