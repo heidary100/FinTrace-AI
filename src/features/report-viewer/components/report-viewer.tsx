@@ -26,6 +26,20 @@ import {
 } from "@/components/ui/card";
 import type { AgentReport, Insight, Evidence } from "@/agents/framework";
 
+function Skeleton({ lines = 3 }: { lines?: number }) {
+  return (
+    <div className="space-y-2 animate-shimmer bg-gradient-to-r from-muted/50 via-muted/30 to-muted/50 bg-[length:200%_100%] rounded-lg p-4">
+      {Array.from({ length: lines }).map((_, i) => (
+        <div key={i} className="h-3 rounded bg-muted/60" style={{ width: `${60 + ((i * 17) % 35)}%` }} />
+      ))}
+    </div>
+  );
+}
+
+function hasInsight(i: Insight): boolean {
+  return i.conclusion.length > 0;
+}
+
 const recConfig: Record<string, { label: string; classes: string }> = {
   "strong-buy": { label: "STRONG BUY", classes: "bg-emerald-500/20 text-emerald-300 ring-emerald-500/40" },
   buy: { label: "BUY", classes: "bg-emerald-500/15 text-emerald-400 ring-emerald-500/30" },
@@ -74,8 +88,9 @@ function InsightCard({
   title: string;
   insight: Insight;
 }) {
+  const loaded = hasInsight(insight);
   return (
-    <Card>
+    <Card className={cn(loaded && "animate-fade-in")}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Icon className="size-4 text-muted-foreground" />
@@ -83,8 +98,14 @@ function InsightCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm leading-relaxed">{insight.conclusion}</p>
-        <EvidenceList evidence={insight.evidence} />
+        {loaded ? (
+          <>
+            <p className="text-sm leading-relaxed">{insight.conclusion}</p>
+            <EvidenceList evidence={insight.evidence} />
+          </>
+        ) : (
+          <Skeleton lines={3} />
+        )}
       </CardContent>
     </Card>
   );
@@ -185,7 +206,11 @@ export function ReportViewer({ ticker, report }: { ticker: string; report: Agent
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm leading-relaxed">{report.companySnapshot}</p>
+            {report.companySnapshot ? (
+              <p className="text-sm leading-relaxed animate-fade-in">{report.companySnapshot}</p>
+            ) : (
+              <Skeleton lines={4} />
+            )}
           </CardContent>
         </Card>
 
@@ -197,7 +222,11 @@ export function ReportViewer({ ticker, report }: { ticker: string; report: Agent
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm leading-relaxed">{report.executiveSummary}</p>
+            {report.executiveSummary ? (
+              <p className="text-sm leading-relaxed animate-fade-in">{report.executiveSummary}</p>
+            ) : (
+              <Skeleton lines={3} />
+            )}
           </CardContent>
         </Card>
       </div>
@@ -226,7 +255,7 @@ export function ReportViewer({ ticker, report }: { ticker: string; report: Agent
         </CardHeader>
         <CardContent>
           {report.riskFactors.length > 0 ? (
-            <ul className="space-y-1.5">
+            <ul className="space-y-1.5 animate-fade-in">
               {report.riskFactors.map((r, i) => (
                 <li key={i} className="flex items-start gap-2 text-sm">
                   <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-500" />
@@ -234,8 +263,10 @@ export function ReportViewer({ ticker, report }: { ticker: string; report: Agent
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : report.executiveSummary ? (
             <p className="text-sm text-muted-foreground italic">No risk factors were identified.</p>
+          ) : (
+            <Skeleton lines={4} />
           )}
         </CardContent>
       </Card>
@@ -250,15 +281,17 @@ export function ReportViewer({ ticker, report }: { ticker: string; report: Agent
         </CardHeader>
         <CardContent>
           {Object.keys(report.keyRatios).length > 0 ? (
-            <div>
+            <div className="animate-fade-in">
               {Object.entries(report.keyRatios).map(([key, ratio]) => (
                 <RatioRow key={key} label={key} value={ratio.value} interp={ratio.interpretation} />
               ))}
             </div>
-          ) : (
+          ) : report.executiveSummary ? (
             <p className="text-sm text-muted-foreground italic">
-              No ratio data was extracted from the filing. This may be because the financial statements section did not contain numeric values in a parseable format.
+              No ratio data was extracted from the filing.
             </p>
+          ) : (
+            <Skeleton lines={3} />
           )}
         </CardContent>
       </Card>
@@ -273,7 +306,15 @@ export function ReportViewer({ ticker, report }: { ticker: string; report: Agent
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <StrengthWeaknessList items={report.strengths} variant="strength" />
+            {report.strengths.length > 0 ? (
+              <div className="animate-fade-in">
+                <StrengthWeaknessList items={report.strengths} variant="strength" />
+              </div>
+            ) : report.executiveSummary ? (
+              <StrengthWeaknessList items={[]} variant="strength" />
+            ) : (
+              <Skeleton lines={4} />
+            )}
           </CardContent>
         </Card>
 

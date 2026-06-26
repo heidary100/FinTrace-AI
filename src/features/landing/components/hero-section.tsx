@@ -71,7 +71,25 @@ export function HeroSection() {
 
         const decoder = new TextDecoder();
         let buffer = "";
-        let finalReport: AgentReport | null = null;
+        const partialReport = {
+          company: ticker.toUpperCase(),
+          ticker: ticker.toUpperCase(),
+          filingDate: "Unknown",
+          companySnapshot: "",
+          executiveSummary: "",
+          businessOverview: { conclusion: "", evidence: [] as Array<{ source: string; data: string; calculation: string }> },
+          revenueAnalysis: { conclusion: "", evidence: [] as Array<{ source: string; data: string; calculation: string }> },
+          profitability: { conclusion: "", evidence: [] as Array<{ source: string; data: string; calculation: string }> },
+          liquidity: { conclusion: "", evidence: [] as Array<{ source: string; data: string; calculation: string }> },
+          debtAnalysis: { conclusion: "", evidence: [] as Array<{ source: string; data: string; calculation: string }> },
+          growth: { conclusion: "", evidence: [] as Array<{ source: string; data: string; calculation: string }> },
+          riskFactors: [] as string[],
+          keyRatios: {} as Record<string, { value: string; interpretation: string }>,
+          strengths: [] as Array<{ conclusion: string; evidence: Array<{ source: string; data: string; calculation: string }> }>,
+          weaknesses: [] as Array<{ conclusion: string; evidence: Array<{ source: string; data: string; calculation: string }> }>,
+          recommendation: { verdict: "hold" as const, rationale: "" },
+          confidenceScore: { score: 0, reasoning: "" },
+        } as AgentReport;
 
         while (true) {
           const { done, value } = await reader.read();
@@ -100,11 +118,64 @@ export function HeroSection() {
                   }
                   return [...prev, { id: ev.id, label: ev.label, status: ev.status, details: ev.details, timestamp: now }];
                 });
+              } else if (data.type === "section") {
+                const section = data.section as string;
+                const payload = data.data as Record<string, unknown>;
+                setReport((prev) => {
+                  const next = { ...(prev ?? partialReport) };
+                  switch (section) {
+                    case "companySnapshot":
+                      next.companySnapshot = String(payload.content ?? "");
+                      break;
+                    case "executiveSummary":
+                      next.executiveSummary = String(payload.content ?? "");
+                      break;
+                    case "businessOverview":
+                    case "revenueAnalysis":
+                    case "profitability":
+                    case "liquidity":
+                    case "debtAnalysis":
+                    case "growth":
+                      (next as Record<string, unknown>)[section] = {
+                        conclusion: String(payload.conclusion ?? ""),
+                        evidence: Array.isArray(payload.evidence) ? payload.evidence : [],
+                      };
+                      break;
+                    case "riskFactors":
+                      next.riskFactors = Array.isArray(payload.items) ? payload.items as string[] : [];
+                      break;
+                    case "keyRatios":
+                      next.keyRatios = (typeof payload.ratios === "object" && payload.ratios !== null ? payload.ratios : {}) as Record<string, { value: string; interpretation: string }>;
+                      break;
+                    case "strengths":
+                      next.strengths = Array.isArray(payload.items) ? (payload.items as Record<string, unknown>[]).map(s => ({
+                        conclusion: String(s.conclusion ?? ""),
+                        evidence: Array.isArray(s.evidence) ? s.evidence as Array<{ source: string; data: string; calculation: string }> : [],
+                      })) : [];
+                      break;
+                    case "weaknesses":
+                      next.weaknesses = Array.isArray(payload.items) ? (payload.items as Record<string, unknown>[]).map(w => ({
+                        conclusion: String(w.conclusion ?? ""),
+                        evidence: Array.isArray(w.evidence) ? w.evidence as Array<{ source: string; data: string; calculation: string }> : [],
+                      })) : [];
+                      break;
+                    case "recommendation":
+                      next.recommendation = {
+                        verdict: (["strong-buy", "buy", "hold", "sell", "strong-sell"].includes(payload.verdict as string) ? payload.verdict as AgentReport["recommendation"]["verdict"] : "hold"),
+                        rationale: String(payload.rationale ?? ""),
+                      };
+                      break;
+                    case "confidenceScore":
+                      next.confidenceScore = {
+                        score: typeof payload.score === "number" ? Math.max(0, Math.min(1, payload.score)) : 0,
+                        reasoning: String(payload.reasoning ?? ""),
+                      };
+                      break;
+                  }
+                  return next;
+                });
               } else if (data.type === "text-delta") {
-                const ev = data as Extract<AgentEvent, { type: "text-delta" }>;
-                setStreamingText((prev) => prev + ev.text);
-              } else if (data.type === "report") {
-                finalReport = data.report as AgentReport;
+                // streaming text still emitted, but sections are the primary output
               } else if (data.type === "error") {
                 throw new Error(data.error);
               }
@@ -114,8 +185,7 @@ export function HeroSection() {
           }
         }
 
-        if (!finalReport) throw new Error("No report received");
-        return finalReport;
+        return partialReport;
       })(),
       {
         loading: `Analysing ${ticker.toUpperCase()}...`,

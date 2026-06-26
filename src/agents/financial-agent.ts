@@ -1,7 +1,7 @@
 import { streamText, isStepCount } from "ai";
 import { model } from "@/lib/ai";
 import { agentTools } from "@/tools/ai-tools";
-import type { AgentReport, Insight } from "./framework";
+import type { AgentReport, Insight, Evidence } from "./framework";
 
 // ─── Event types ──────────────────────────────────────────────────
 
@@ -18,7 +18,13 @@ export interface TextDeltaEvent {
   text: string;
 }
 
-export type AgentEvent = StepEvent | TextDeltaEvent;
+export interface SectionEvent {
+  type: "section";
+  section: string;
+  data: unknown;
+}
+
+export type AgentEvent = StepEvent | TextDeltaEvent | SectionEvent;
 
 export interface AnalyzeOptions {
   onProgress?: (event: AgentEvent) => void;
@@ -82,84 +88,26 @@ const AGENT_SYSTEM_PROMPT = [
 ].join("\n");
 
 const REPORT_SCHEMA = [
-  "REPORT SCHEMA (valid JSON only, every conclusion needs evidence):",
-  "{",
-  '  "ticker": "SYM",',
-  '  "company": "Company Name Inc.",',
-  '  "filingDate": "YYYY-MM-DD",',
-  '',
-  '  "companySnapshot": "Brief description of what the company does, industry, market cap if known",',
-  '  "executiveSummary": "2-3 sentence overview with key takeaways",',
-  '',
-  '  "businessOverview": {',
-  '    "conclusion": "What the company does based on Item 1",',
-  '    "evidence": [',
-  '      { "source": "10-K Item 1", "data": "...", "calculation": "..." }',
-  '    ]',
-  '  },',
-  '',
-  '  "revenueAnalysis": {',
-  '    "conclusion": "Revenue trend and what drives it",',
-  '    "evidence": [',
-  '      { "source": "10-K Item 8", "data": "Revenue: $X million in 2024", "calculation": "YoY change = (2024-2023)/2023" }',
-  '    ]',
-  '  },',
-  '',
-  '  "profitability": {',
-  '    "conclusion": "Net margin and operating efficiency assessment",',
-  '    "evidence": [',
-  '      { "source": "10-K Item 8 + ratios tool", "data": "Net income: $X, Revenue: $Y", "calculation": "Net margin = X/Y" }',
-  '    ]',
-  '  },',
-  '',
-  '  "liquidity": {',
-  '    "conclusion": "Ability to meet short-term obligations",',
-  '    "evidence": [',
-  '      { "source": "10-K Item 8 + ratios tool", "data": "Current assets: $X, Current liabilities: $Y", "calculation": "Current ratio = X/Y" }',
-  '    ]',
-  '  },',
-  '',
-  '  "debtAnalysis": {',
-  '    "conclusion": "Leverage and debt risk assessment",',
-  '    "evidence": [',
-  '      { "source": "10-K Item 8 + ratios tool", "data": "Total liabilities: $X, Total equity: $Y", "calculation": "Debt-to-equity = X/Y" }',
-  '    ]',
-  '  },',
-  '',
-  '  "growth": {',
-  '    "conclusion": "Growth trajectory from growth metrics tool",',
-  '    "evidence": [',
-  '      { "source": "growth metrics tool", "data": "...", "calculation": "CAGR/ YoY from tool output" }',
-  '    ]',
-  '  },',
-  '',
-  '  "riskFactors": ["risk 1 with source reference", "risk 2 with source reference"],',
-  '',
-  '  "keyRatios": {',
-  '    "netProfitMargin": { "value": "15.3%", "interpretation": "Above industry average of 12%" },',
-  '    "currentRatio": { "value": "1.8", "interpretation": "Strong liquidity position" }',
-  '  },',
-  '',
-  '  "strengths": [',
-  '    { "conclusion": "Specific strength", "evidence": [{"source":"...","data":"...","calculation":"..."}] }',
-  '  ],',
-  '',
-  '  "weaknesses": [',
-  '    { "conclusion": "Specific weakness", "evidence": [{"source":"...","data":"...","calculation":"..."}] }',
-  '  ],',
-  '',
-  '  "recommendation": {',
-  '    "verdict": "strong-buy" | "buy" | "hold" | "sell" | "strong-sell",',
-  '    "rationale": "1-2 sentence justification citing specific data"',
-  '  },',
-  '',
-  '  "confidenceScore": {',
-  '    "score": 0.0 to 1.0,',
-  '    "reasoning": "Which data was available vs missing, and how this affected the score"',
-  '  }',
-  "}",
+  "OUTPUT ONE SECTION PER LINE as separate JSON objects. Each line MUST be valid JSON. Order:",
   "",
-  "IMPORTANT: If any section lacks sufficient data, state 'Unable to determine from available SEC filing data' as the conclusion. Do not fabricate.",
+  '{"section":"companySnapshot","content":"What the company does, industry, market position"}',
+  '{"section":"executiveSummary","content":"2-3 sentence overview"}',
+  '{"section":"businessOverview","conclusion":"What the company does based on Item 1","evidence":[{"source":"10-K Item 1","data":"...","calculation":"..."}]}',
+  '{"section":"revenueAnalysis","conclusion":"Revenue trend","evidence":[{"source":"10-K Item 8","data":"...","calculation":"..."}]}',
+  '{"section":"profitability","conclusion":"Margin assessment","evidence":[{"source":"ratios tool","data":"...","calculation":"..."}]}',
+  '{"section":"liquidity","conclusion":"Short-term obligations","evidence":[{"source":"ratios tool","data":"...","calculation":"..."}]}',
+  '{"section":"debtAnalysis","conclusion":"Leverage assessment","evidence":[{"source":"ratios tool","data":"...","calculation":"..."}]}',
+  '{"section":"growth","conclusion":"Growth trajectory","evidence":[{"source":"growth tool","data":"...","calculation":"..."}]}',
+  '{"section":"riskFactors","items":["risk 1","risk 2"]}',
+  '{"section":"keyRatios","ratios":{"netProfitMargin":{"value":"15.3%","interpretation":"Above average"}}}',
+  '{"section":"strengths","items":[{"conclusion":"Strength","evidence":[...]}]}',
+  '{"section":"weaknesses","items":[{"conclusion":"Weakness","evidence":[...]}]}',
+  '{"section":"recommendation","verdict":"buy","rationale":"..."}',
+  '{"section":"confidenceScore","score":0.85,"reasoning":"..."}',
+  '{"section":"done"}',
+  "",
+  "The last line must be {\"section\":\"done\"}. Do NOT output anything after that.",
+  "Do NOT output markdown, explanations, or any text between lines. Each line is pure JSON.",
 ].join("\n");
 
 // ─── Agent ─────────────────────────────────────────────────────────
@@ -170,6 +118,8 @@ export class FinancialAgent {
     const companyName = ticker.toUpperCase();
 
     onProgress?.({ type: "step", id: "planning", label: "Analysing request", status: "completed" });
+
+    const collected: Record<string, unknown> = {};
 
     const result = streamText({
       model,
@@ -189,95 +139,141 @@ export class FinancialAgent {
     });
 
     let fullText = "";
+    let done = false;
 
     for await (const part of result.fullStream) {
       if (part.type === "text-delta") {
         fullText += part.text;
         onProgress?.({ type: "text-delta", text: part.text });
+
+        // Parse complete lines as section events
+        const lines = fullText.split("\n");
+        // Keep the last (potentially incomplete) line in the buffer
+        fullText = lines.pop() ?? "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+
+          try {
+            const obj = JSON.parse(trimmed);
+            if (obj.section === "done") {
+              done = true;
+              return parseCollectedReport(collected, companyName);
+            }
+            onProgress?.({ type: "section", section: obj.section, data: obj });
+            applySectionToReport(collected, obj);
+          } catch {
+            // incomplete JSON — wait for more text
+          }
+        }
       }
     }
 
-    return parseReportJson(fullText, companyName);
+    if (!done) {
+      return parseCollectedReport(collected, companyName);
+    }
+
+    return parseCollectedReport(collected, companyName);
   }
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────
 
-function parseReportJson(text: string, fallbackTicker: string): AgentReport {
-  const jsonMatch = text.match(/\{[\s\S]*\}/);
-  const emptyInsight: Insight = { conclusion: "Not available — the model did not produce this section.", evidence: [] };
+function applySectionToReport(collected: Record<string, unknown>, obj: Record<string, unknown>): void {
+  const { section, ...data } = obj;
 
-  const fail = (): AgentReport => ({
-    company: fallbackTicker,
+  switch (section) {
+    case "companySnapshot":
+    case "executiveSummary":
+      collected[section] = String(data.content ?? "");
+      break;
+
+    case "businessOverview":
+    case "revenueAnalysis":
+    case "profitability":
+    case "liquidity":
+    case "debtAnalysis":
+    case "growth":
+      collected[section] = {
+        conclusion: String(data.conclusion ?? ""),
+        evidence: Array.isArray(data.evidence) ? data.evidence : [],
+      };
+      break;
+
+    case "riskFactors":
+      collected.riskFactors = Array.isArray(data.items) ? data.items : [];
+      break;
+
+    case "keyRatios":
+      collected.keyRatios = typeof data.ratios === "object" && data.ratios !== null ? data.ratios : {};
+      break;
+
+    case "strengths":
+      collected.strengths = Array.isArray(data.items)
+        ? (data.items as Record<string, unknown>[]).map((s) => ({
+            conclusion: String(s.conclusion ?? ""),
+            evidence: Array.isArray(s.evidence) ? s.evidence : [],
+          }))
+        : [];
+      break;
+
+    case "weaknesses":
+      collected.weaknesses = Array.isArray(data.items)
+        ? (data.items as Record<string, unknown>[]).map((w) => ({
+            conclusion: String(w.conclusion ?? ""),
+            evidence: Array.isArray(w.evidence) ? w.evidence : [],
+          }))
+        : [];
+      break;
+
+    case "recommendation":
+      collected.recommendation = {
+        verdict: ["strong-buy", "buy", "hold", "sell", "strong-sell"].includes(data.verdict as string)
+          ? (data.verdict as AgentReport["recommendation"]["verdict"])
+          : "hold",
+        rationale: String(data.rationale ?? ""),
+      };
+      break;
+
+    case "confidenceScore":
+      collected.confidenceScore = {
+        score: typeof data.score === "number" ? Math.max(0, Math.min(1, data.score)) : 0,
+        reasoning: String(data.reasoning ?? ""),
+      };
+      break;
+  }
+}
+
+function parseCollectedReport(collected: Record<string, unknown>, fallbackTicker: string): AgentReport {
+  const emptyInsight = { conclusion: "Not available — the model did not produce this section.", evidence: [] as Evidence[] };
+
+  return {
+    company: (collected.companySnapshot as string) ?? fallbackTicker,
     ticker: fallbackTicker,
     filingDate: "Unknown",
-    companySnapshot: "Failed to parse report from response.",
-    executiveSummary: "Failed to parse report from response.",
-    businessOverview: emptyInsight,
-    revenueAnalysis: emptyInsight,
-    profitability: emptyInsight,
-    liquidity: emptyInsight,
-    debtAnalysis: emptyInsight,
-    growth: emptyInsight,
-    riskFactors: [],
-    keyRatios: {},
-    strengths: [],
-    weaknesses: [],
-    recommendation: { verdict: "hold", rationale: "Unable to determine from available data." },
-    confidenceScore: { score: 0, reasoning: "Report parsing failed." },
-  });
 
-  if (!jsonMatch) return fail();
+    companySnapshot: (collected.companySnapshot as string) ?? "Not provided.",
+    executiveSummary: (collected.executiveSummary as string) ?? "Not provided.",
 
-  try {
-    const p = JSON.parse(jsonMatch[0]);
+    businessOverview: (collected.businessOverview as Insight) ?? emptyInsight,
+    revenueAnalysis: (collected.revenueAnalysis as Insight) ?? emptyInsight,
+    profitability: (collected.profitability as Insight) ?? emptyInsight,
+    liquidity: (collected.liquidity as Insight) ?? emptyInsight,
+    debtAnalysis: (collected.debtAnalysis as Insight) ?? emptyInsight,
+    growth: (collected.growth as Insight) ?? emptyInsight,
 
-    const parseInsight = (key: string): Insight => ({
-      conclusion: typeof p[key]?.conclusion === "string" ? p[key].conclusion : `No ${key} analysis produced.`,
-      evidence: Array.isArray(p[key]?.evidence) ? p[key].evidence : [],
-    });
+    riskFactors: (collected.riskFactors as string[]) ?? [],
 
-    return {
-      company: typeof p.company === "string" ? p.company : fallbackTicker,
-      ticker: typeof p.ticker === "string" ? p.ticker : fallbackTicker,
-      filingDate: typeof p.filingDate === "string" ? p.filingDate : "Unknown",
+    keyRatios: (collected.keyRatios as Record<string, { value: string; interpretation: string }>) ?? {},
 
-      companySnapshot: typeof p.companySnapshot === "string" ? p.companySnapshot : "Not provided.",
-      executiveSummary: typeof p.executiveSummary === "string" ? p.executiveSummary : "Not provided.",
+    strengths: (collected.strengths as Insight[]) ?? [],
+    weaknesses: (collected.weaknesses as Insight[]) ?? [],
 
-      businessOverview: parseInsight("businessOverview"),
-      revenueAnalysis: parseInsight("revenueAnalysis"),
-      profitability: parseInsight("profitability"),
-      liquidity: parseInsight("liquidity"),
-      debtAnalysis: parseInsight("debtAnalysis"),
-      growth: parseInsight("growth"),
+    recommendation: (collected.recommendation as AgentReport["recommendation"]) ?? { verdict: "hold", rationale: "Unable to determine." },
 
-      riskFactors: Array.isArray(p.riskFactors) ? p.riskFactors : [],
-
-      keyRatios: typeof p.keyRatios === "object" && p.keyRatios !== null ? p.keyRatios : {},
-
-      strengths: Array.isArray(p.strengths) ? p.strengths.map((s: Record<string, unknown>) => ({
-        conclusion: typeof s?.conclusion === "string" ? s.conclusion : "",
-        evidence: Array.isArray(s?.evidence) ? s.evidence : [],
-      })) : [],
-      weaknesses: Array.isArray(p.weaknesses) ? p.weaknesses.map((w: Record<string, unknown>) => ({
-        conclusion: typeof w?.conclusion === "string" ? w.conclusion : "",
-        evidence: Array.isArray(w?.evidence) ? w.evidence : [],
-      })) : [],
-
-      recommendation: {
-        verdict: ["strong-buy", "buy", "hold", "sell", "strong-sell"].includes(p.recommendation?.verdict) ? p.recommendation.verdict : "hold",
-        rationale: typeof p.recommendation?.rationale === "string" ? p.recommendation.rationale : "No rationale provided.",
-      },
-
-      confidenceScore: {
-        score: typeof p.confidenceScore?.score === "number" ? Math.max(0, Math.min(1, p.confidenceScore.score)) : 0,
-        reasoning: typeof p.confidenceScore?.reasoning === "string" ? p.confidenceScore.reasoning : "No reasoning provided.",
-      },
-    };
-  } catch {
-    return fail();
-  }
+    confidenceScore: (collected.confidenceScore as AgentReport["confidenceScore"]) ?? { score: 0, reasoning: "No data collected." },
+  };
 }
 
 export const financialAgent = new FinancialAgent();
