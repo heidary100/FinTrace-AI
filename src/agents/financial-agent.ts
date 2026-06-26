@@ -1,6 +1,7 @@
-import { streamText, isStepCount } from "ai";
+import { streamText } from "ai";
 import { model } from "@/lib/ai";
-import { agentTools } from "@/tools/ai-tools";
+import { extractFinancials } from "@/services/sec-financials.service";
+import type { NormalizedFinancials } from "@/services/sec-financials.service";
 import type { AgentReport, Insight, Evidence } from "./framework";
 
 // ─── Event types ──────────────────────────────────────────────────
@@ -40,86 +41,305 @@ export interface AnalyzeOptions {
   onProgress?: (event: AgentEvent) => void;
 }
 
-// ─── Tool step labels ─────────────────────────────────────────────
+// ─── Helpers ───────────────────────────────────────────────────────
 
-const TOOL_LABELS: Record<string, string> = {
-  searchLatest10K: "Search SEC for latest 10-K filing",
-  getLatest10Q: "Search SEC for latest 10-Q filing",
-  extractFinancialData: "Fetch structured XBRL financial data",
-  calculateFinancialRatios: "Calculate financial ratios",
-  calculateGrowthMetrics: "Calculate growth metrics",
-};
+function last<T>(arr: T[]): T | undefined {
+  return arr[arr.length - 1];
+}
+
+function safePct(a: number | null | undefined, b: number | null | undefined): number | null {
+  if (a == null || b == null || b === 0) return null;
+  return Math.round((a / b) * 10000) / 100;
+}
+
+function safeGrowth(current: number | null | undefined, prior: number | null | undefined): number | null {
+  if (current == null || prior == null || prior === 0) return null;
+  return Math.round(((current - prior) / Math.abs(prior)) * 10000) / 100;
+}
+
+function safeCagr(end: number, start: number, years: number): number | null {
+  if (start <= 0 || years <= 0) return null;
+  return Math.round((Math.pow(end / start, 1 / years) - 1) * 10000) / 100;
+}
+
+// ─── Ratio computation from XBRL data ──────────────────────────────
+
+interface ComputedRatios {
+  netProfitMargin: number | null;
+  returnOnAssets: number | null;
+  returnOnEquity: number | null;
+  debtToEquity: number | null;
+  assetTurnover: number | null;
+  operatingCashFlowRatio: number | null;
+}
+
+function computeRatios(
+  revenue: number | undefined,
+  netIncome: number | undefined,
+  assets: number | undefined,
+  liabilities: number | undefined,
+  cashFlow: number | undefined,
+): ComputedRatios {
+  const equity = assets != null && liabilities != null ? assets - liabilities : null;
+  return {
+    netProfitMargin: safePct(netIncome, revenue),
+    returnOnAssets: safePct(netIncome, assets),
+    returnOnEquity: safePct(netIncome, equity),
+    debtToEquity: safePct(liabilities, equity),
+    assetTurnover: safePct(revenue, assets),
+    operatingCashFlowRatio: safePct(cashFlow, liabilities),
+  };
+}
+
+// ─── Growth computation ────────────────────────────────────────────
+
+interface GrowthMetrics {
+  revenueYoY: (number | null)[];
+  netIncomeYoY: (number | null)[];
+  revenueCagr: number | null;
+  netIncomeCagr: number | null;
+  assetCagr: number | null;
+}
+
+function computeGrowth(arr: number[]): (number | null)[] {
+  const result: (number | null)[] = [null];
+  for (let i = 1; i < arr.length; i++) {
+    result.push(safeGrowth(arr[i], arr[i - 1]));
+  }
+  return result;
+}
+
+function computeAllGrowth(
+  revenue: number[],
+  netIncome: number[],
+  assets: number[],
+): GrowthMetrics {
+  const years = revenue.length - 1;
+  return {
+    revenueYoY: computeGrowth(revenue),
+    netIncomeYoY: computeGrowth(netIncome),
+    revenueCagr: years > 0 && revenue[0] != null && last(revenue) != null
+      ? safeCagr(last(revenue)!, revenue[0], years) : null,
+    netIncomeCagr: years > 0 && netIncome[0] != null && last(netIncome) != null
+      ? safeCagr(last(netIncome)!, netIncome[0], years) : null,
+    assetCagr: years > 0 && assets[0] != null && last(assets) != null
+      ? safeCagr(last(assets)!, assets[0], years) : null,
+  };
+}
+
+// ─── Anomaly detection ─────────────────────────────────────────────
+
+interface AnomalySignal {
+  type: string;
+  severity: "low" | "medium" | "high";
+  message: string;
+  metric: string;
+  values: (number | null)[];
+}
+
+function detectAnomalies(
+  revenue: number[],
+  netIncome: number[],
+  assets: number[],
+  liabilities: number[],
+  cashFlow: number[],
+): AnomalySignal[] {
+  const signals: AnomalySignal[] = [];
+
+  // Revenue decline
+  for (let i = 1; i < revenue.length; i++) {
+    const growth = safeGrowth(revenue[i], revenue[i - 1]);
+    if (growth != null && growth < -5) {
+      signals.push({
+        type: "revenue_decline",
+        severity: growth < -15 ? "high" : "medium",
+        message: `Revenue declined ${Math.abs(growth)}% in period ${i}`,
+        metric: "revenue",
+        values: [revenue[i - 1], revenue[i]],
+      });
+    }
+  }
+
+  // Margin compression: net income growing slower than revenue
+  for (let i = 0; i < revenue.length; i++) {
+    const margin = safePct(netIncome[i], revenue[i]);
+    if (margin != null && i > 0) {
+      const prevMargin = safePct(netIncome[i - 1], revenue[i - 1]);
+      if (prevMargin != null && margin < prevMargin - 3) {
+        signals.push({
+          type: "margin_compression",
+          severity: margin < prevMargin - 10 ? "high" : "medium",
+          message: `Net margin compressed from ${prevMargin}% to ${margin}%`,
+          metric: "netProfitMargin",
+          values: [prevMargin, margin],
+        });
+      }
+    }
+  }
+
+  // Rising leverage
+  for (let i = 0; i < assets.length; i++) {
+    const equity = assets[i] - liabilities[i];
+    const dte = equity > 0 ? safePct(liabilities[i], equity) : null;
+    if (dte != null && i > 0) {
+      const prevAssets = assets[i - 1];
+      const prevLiabilities = liabilities[i - 1];
+      const prevEquity = prevAssets - prevLiabilities;
+      const prevDte = prevEquity > 0 ? safePct(prevLiabilities, prevEquity) : null;
+      if (prevDte != null && dte > prevDte * 1.3 && dte > 100) {
+        signals.push({
+          type: "rising_leverage",
+          severity: dte > 300 ? "high" : "medium",
+          message: `Debt-to-equity rose from ${prevDte}% to ${dte}%`,
+          metric: "debtToEquity",
+          values: [prevDte, dte],
+        });
+      }
+    }
+  }
+
+  // Cash flow deterioration
+  for (let i = 0; i < cashFlow.length; i++) {
+    if (cashFlow[i] < 0) {
+      signals.push({
+        type: "negative_operating_cash_flow",
+        severity: "high",
+        message: `Operating cash flow was negative (${cashFlow[i]}) in period ${i}`,
+        metric: "operatingCashFlow",
+        values: [cashFlow[i]],
+      });
+    }
+  }
+
+  // Asset efficiency: assets growing faster than revenue
+  for (let i = 1; i < assets.length; i++) {
+    if (i < revenue.length) {
+      const assetGrowth = safeGrowth(assets[i], assets[i - 1]);
+      const revGrowth = safeGrowth(revenue[i], revenue[i - 1]);
+      if (assetGrowth != null && revGrowth != null && assetGrowth > revGrowth + 10) {
+        signals.push({
+          type: "asset_efficiency_decline",
+          severity: "medium",
+          message: `Assets grew ${assetGrowth}% vs revenue ${revGrowth}%`,
+          metric: "assetTurnover",
+          values: [assetGrowth, revGrowth],
+        });
+      }
+    }
+  }
+
+  return signals;
+}
 
 // ─── System prompt ────────────────────────────────────────────────
 
-const AGENT_SYSTEM_PROMPT = [
-  "You are a CFA charterholder and senior equity research analyst with 15 years of experience covering public companies.",
+const SYSTEM_PROMPT = [
+  "You are a CFA charterholder and senior equity research analyst.",
   "",
   "CORE PRINCIPLES:",
-  "- Never invent, estimate, or hallucinate financial data. If a figure is not in the structured data, state it is unavailable.",
-  "- Always prefer structured SEC XBRL data (company facts API) over assumptions, news, or general knowledge.",
-  "- Explicitly state uncertainty when data is incomplete, outdated, or ambiguous.",
-  "- Every conclusion must reference the specific tool output that supports it.",
-  "- Use professional investment language: margin expansion, capital allocation, free cash flow yield, etc.",
+  "- Never invent or hallucinate financial data. Every figure in your report must come from the structured data provided below.",
+  "- All financial figures cited MUST reference the exact metric name and fiscal period (e.g. 'Revenue FY2024: $120B').",
+  "- If data is insufficient for a confident conclusion, state explicitly what is missing.",
+  "- Use professional investment language: margin expansion, capital allocation, free cash flow yield, leverage profile, etc.",
   "- Keep executive summaries concise — 3 sentences maximum.",
   "",
-  "PIPELINE: SEC API → STRUCTURED JSON → LLM REASONING",
-  "The system retrieves structured financial data directly from the SEC EDGAR XBRL",
-  "company facts API. No PDF or HTML document parsing is involved. All financial",
-  "figures arrive as typed numeric arrays aligned by fiscal year.",
+  "PIPELINE: SEC XBRL API → STRUCTURED JSON → LLM REASONING",
+  "All financial data below was retrieved from the SEC EDGAR company facts API as",
+  "typed numeric arrays. No PDF or HTML parsing was involved. Every value is",
+  "a verified SEC filing figure.",
   "",
-  "TOOLS AVAILABLE:",
-  "- searchLatest10K(ticker): Find latest annual report (10-K) filing metadata",
-  "- getLatest10Q(ticker): Find latest quarterly report (10-Q) filing metadata",
-  "- extractFinancialData(ticker): Fetch structured XBRL financials (revenue[], netIncome[], assets[], liabilities[], cashFlow[]) aligned by fiscal year from SEC company facts API",
-  "- calculateFinancialRatios(ticker, revenue?, netIncome?, totalAssets?, totalLiabilities?, currentAssets?, currentLiabilities?, operatingCashFlow?, shareholdersEquity?): Compute profitability, liquidity, leverage, efficiency ratios",
-  "- calculateGrowthMetrics(ticker, periods[]): Compute YoY growth, CAGR, average growth rates",
-  "",
-  "WORKFLOW:",
-  "1. Call searchLatest10K to get filing metadata and confirm the company filing status.",
-  "2. Call extractFinancialData to retrieve structured financial figures (revenue, net income, assets, liabilities, cash flow) as numeric arrays.",
-  "3. Use the returned arrays to populate calculateFinancialRatios and calculateGrowthMetrics.",
-  "4. Produce your final JSON report. Do NOT call tools after you have enough data.",
-  "",
-  "RECOMMENDATION GUIDELINES:",
-  "- Strong Buy: Exceptional financials, strong moat, high growth, minimal risk.",
-  "- Buy: Solid financials with above-average growth or undervaluation.",
-  "- Hold: Adequate but unremarkable performance or mixed signals.",
-  "- Sell: Deteriorating fundamentals, excessive leverage, or material risks.",
-  "- Strong Sell: Severe financial distress, going concern risk, or fraud indicators.",
-  "",
-  "CONFIDENCE must be derived from available evidence:",
-  "- 0.8-1.0: Multiple tools produced consistent, high-quality data.",
-  "- 0.5-0.8: Some data available but gaps or inconsistencies exist.",
-  "- 0.2-0.5: Limited data; conclusions rely on partial extracts.",
-  "- 0.0-0.2: Almost no usable data extracted.",
-  "If data is insufficient for a confident recommendation, state explicitly which data is missing and why.",
-  "",
-  "The final output must be ONLY valid JSON — no markdown, no commentary.",
-].join("\n");
-
-const REPORT_SCHEMA = [
   "OUTPUT ONE SECTION PER LINE as separate JSON objects. Each line MUST be valid JSON. Order:",
   "",
   '{"section":"companySnapshot","content":"What the company does, industry, market position"}',
   '{"section":"executiveSummary","content":"2-3 sentence overview"}',
-  '{"section":"businessOverview","conclusion":"What the company does based on Item 1","evidence":[{"source":"10-K Item 1","data":"...","calculation":"..."}]}',
-  '{"section":"revenueAnalysis","conclusion":"Revenue trend","evidence":[{"source":"10-K Item 8","data":"...","calculation":"..."}]}',
-  '{"section":"profitability","conclusion":"Margin assessment","evidence":[{"source":"ratios tool","data":"...","calculation":"..."}]}',
-  '{"section":"liquidity","conclusion":"Short-term obligations","evidence":[{"source":"ratios tool","data":"...","calculation":"..."}]}',
-  '{"section":"debtAnalysis","conclusion":"Leverage assessment","evidence":[{"source":"ratios tool","data":"...","calculation":"..."}]}',
-  '{"section":"growth","conclusion":"Growth trajectory","evidence":[{"source":"growth tool","data":"...","calculation":"..."}]}',
-  '{"section":"riskFactors","items":["risk 1","risk 2"]}',
+  '{"section":"businessOverview","conclusion":"Business description based on available data","evidence":[{"source":"SEC XBRL company facts","data":"Entity name and industry classification","calculation":"N/A"}]}',
+  '{"section":"revenueAnalysis","conclusion":"Revenue trend with YoY growth rates","evidence":[{"source":"SEC XBRL Revenue","data":"Revenue figures by fiscal year","calculation":"YoY growth %"}]}',
+  '{"section":"profitability","conclusion":"Margin analysis using net profit margin, ROA, ROE","evidence":[{"source":"SEC XBRL NetIncomeLoss, Assets","data":"Margin ratios","calculation":"netIncome/revenue, netIncome/assets"}]}',
+  '{"section":"liquidity","conclusion":"Cash flow and balance sheet assessment","evidence":[{"source":"SEC XBRL operating cash flow, liabilities","data":"Cash flow ratio","calculation":"operatingCashFlow/liabilities"}]}',
+  '{"section":"debtAnalysis","conclusion":"Leverage assessment via debt-to-equity","evidence":[{"source":"SEC XBRL Assets, Liabilities","data":"Debt-to-equity ratio","calculation":"liabilities/(assets-liabilities)"}]}',
+  '{"section":"growth","conclusion":"Growth trajectory with CAGR and YoY comparisons","evidence":[{"source":"SEC XBRL Revenue, NetIncomeLoss","data":"CAGR and YoY growth rates","calculation":"(end/start)^(1/years)-1"}]}',
+  '{"section":"riskFactors","items":["Risk identified from data anomaly 1","Risk identified from data anomaly 2"]}',
   '{"section":"keyRatios","ratios":{"netProfitMargin":{"value":"15.3%","interpretation":"Above average"}}}',
-  '{"section":"strengths","items":[{"conclusion":"Strength","evidence":[...]}]}',
-  '{"section":"weaknesses","items":[{"conclusion":"Weakness","evidence":[...]}]}',
-  '{"section":"recommendation","verdict":"buy","rationale":"..."}',
-  '{"section":"confidenceScore","score":0.85,"reasoning":"..."}',
+  '{"section":"strengths","items":[{"conclusion":"Strength identified from data","evidence":[{"source":"Metric X","data":"Value","calculation":"Formula"}]}]}',
+  '{"section":"weaknesses","items":[{"conclusion":"Weakness identified from data","evidence":[{"source":"Metric Y","data":"Value","calculation":"Formula"}]}]}',
+  '{"section":"recommendation","verdict":"buy","rationale":"Evidence-based rationale citing specific metrics"}',
+  '{"section":"confidenceScore","score":0.85,"reasoning":"Data completeness and quality assessment"}',
   '{"section":"done"}',
   "",
   "The last line must be {\"section\":\"done\"}. Do NOT output anything after that.",
   "Do NOT output markdown, explanations, or any text between lines. Each line is pure JSON.",
 ].join("\n");
+
+// ─── Data prompt builder ──────────────────────────────────────────
+
+function buildAnalysisPrompt(
+  ticker: string,
+  financials: { revenue: number[]; netIncome: number[]; assets: number[]; liabilities: number[]; cashFlow: number[]; metadata: { fiscalPeriods: string[] } },
+  ratios: ComputedRatios,
+  growth: GrowthMetrics,
+  signals: AnomalySignal[],
+): string {
+  const periods = financials.metadata.fiscalPeriods;
+
+  const lines = [
+    `Analyse ${ticker.toUpperCase()} using the structured SEC XBRL data below.`,
+    ``,
+    `─── FINANCIAL DATA (all values in USD) ───`,
+    ``,
+  ];
+
+  const padData = (label: string, values: (number | null)[]) => {
+    const formatted = values.map((v, i) => {
+      const period = periods[i] ?? `P${i}`;
+      const val = v != null ? v.toLocaleString("en-US") : "N/A";
+      return `${period}: ${val}`;
+    });
+    lines.push(`${label}: [${formatted.join(", ")}]`);
+  };
+
+  padData("Revenue", financials.revenue);
+  padData("Net Income", financials.netIncome);
+  padData("Total Assets", financials.assets);
+  padData("Total Liabilities", financials.liabilities);
+  padData("Operating Cash Flow", financials.cashFlow);
+
+  lines.push(``, `─── REVENUE YoY GROWTH ───`);
+  padData("Growth %", growth.revenueYoY);
+  lines.push(``, `─── NET INCOME YoY GROWTH ───`);
+  padData("Growth %", growth.netIncomeYoY);
+  lines.push(``, `─── COMPOUND ANNUAL GROWTH RATES ───`);
+
+  if (growth.revenueCagr != null) lines.push(`Revenue CAGR: ${growth.revenueCagr}%`);
+  if (growth.netIncomeCagr != null) lines.push(`Net Income CAGR: ${growth.netIncomeCagr}%`);
+  if (growth.assetCagr != null) lines.push(`Assets CAGR: ${growth.assetCagr}%`);
+
+  lines.push(
+    ``,
+    `─── LATEST PERIOD RATIOS (${last(periods) ?? "N/A"}) ───`,
+    `Net Profit Margin: ${ratios.netProfitMargin != null ? ratios.netProfitMargin + "%" : "N/A"}`,
+    `Return on Assets: ${ratios.returnOnAssets != null ? ratios.returnOnAssets + "%" : "N/A"}`,
+    `Return on Equity: ${ratios.returnOnEquity != null ? ratios.returnOnEquity + "%" : "N/A"}`,
+    `Debt-to-Equity: ${ratios.debtToEquity != null ? ratios.debtToEquity + "%" : "N/A"}`,
+    `Asset Turnover: ${ratios.assetTurnover != null ? ratios.assetTurnover + "%" : "N/A"}`,
+    `Operating Cash Flow Ratio: ${ratios.operatingCashFlowRatio != null ? ratios.operatingCashFlowRatio + "%" : "N/A"}`,
+  );
+
+  if (signals.length > 0) {
+    lines.push(``, `─── DATA-DERIVED RISK SIGNALS ───`);
+    for (const s of signals) {
+      lines.push(`[${s.severity.toUpperCase()}] ${s.message}`);
+    }
+  }
+
+  lines.push(
+    ``,
+    `Produce the 15-section JSON report based SOLELY on the data above.`,
+    `Every financial figure in the report must be traceable to this data.`,
+    `If a metric is not present in the data, state it as unavailable.`,
+  );
+
+  return lines.join("\n");
+}
 
 // ─── Agent ─────────────────────────────────────────────────────────
 
@@ -128,43 +348,84 @@ export class FinancialAgent {
     const onProgress = options?.onProgress;
     const companyName = ticker.toUpperCase();
 
-    onProgress?.({ type: "step", id: "planning", label: "Analysing request", status: "completed" });
+    // ── Phase 1: Fetch structured XBRL data ──────────────────────
+    onProgress?.({ type: "step", id: "fetch-data", label: "Fetching XBRL financial data from SEC", status: "in-progress" });
+
+    let financials: NormalizedFinancials;
+    try {
+      financials = await extractFinancials(ticker);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Failed to fetch financial data";
+      onProgress?.({ type: "step", id: "fetch-data", label: "Fetching XBRL financial data from SEC", status: "error", details: msg });
+      return emptyReport(ticker);
+    }
+
+    onProgress?.({ type: "step", id: "fetch-data", label: "Fetching XBRL financial data from SEC", status: "completed" });
+    onProgress?.({
+      type: "tool-invocation",
+      toolName: "extractFinancialData",
+      label: "Fetch structured XBRL financial data",
+      input: { ticker },
+      output: financials,
+      durationMs: 0,
+      status: "completed",
+    });
+
+    // ── Phase 2: Compute ratios ──────────────────────────────────
+    onProgress?.({ type: "step", id: "compute-ratios", label: "Computing financial ratios from raw data", status: "in-progress" });
+
+    const ratios = computeRatios(
+      last(financials.revenue),
+      last(financials.netIncome),
+      last(financials.assets),
+      last(financials.liabilities),
+      last(financials.cashFlow),
+    );
+
+    onProgress?.({ type: "step", id: "compute-ratios", label: "Computing financial ratios from raw data", status: "completed" });
+    onProgress?.({
+      type: "tool-invocation",
+      toolName: "calculateFinancialRatios",
+      label: "Calculate financial ratios",
+      input: { ticker, ...ratios },
+      output: ratios,
+      durationMs: 0,
+      status: "completed",
+    });
+
+    // ── Phase 3: Analyze trends ──────────────────────────────────
+    onProgress?.({ type: "step", id: "analyze-trends", label: "Analyzing time-series trends and anomalies", status: "in-progress" });
+
+    const growth = computeAllGrowth(financials.revenue, financials.netIncome, financials.assets);
+    const signals = detectAnomalies(
+      financials.revenue, financials.netIncome,
+      financials.assets, financials.liabilities, financials.cashFlow,
+    );
+
+    onProgress?.({ type: "step", id: "analyze-trends", label: "Analyzing time-series trends and anomalies", status: "completed" });
+    onProgress?.({
+      type: "tool-invocation",
+      toolName: "calculateGrowthMetrics",
+      label: "Calculate growth metrics",
+      input: { ticker, periods: financials.metadata.fiscalPeriods },
+      output: growth,
+      durationMs: 0,
+      status: "completed",
+    });
+
+    // ── Phase 4: Generate report via LLM reasoning ───────────────
+    onProgress?.({ type: "step", id: "generate-report", label: "Generating evidence-backed report", status: "in-progress" });
+
+    const prompt = buildAnalysisPrompt(ticker, financials, ratios, growth, signals);
 
     const collected: Record<string, unknown> = {};
 
-    let stepStartTime = Date.now();
-
     const result = streamText({
       model,
-      system: [AGENT_SYSTEM_PROMPT, REPORT_SCHEMA].join("\n\n"),
-      prompt: `Analyse ${ticker.toUpperCase()}. Start by searching for the latest 10-K filing.`,
-      tools: agentTools,
-      stopWhen: isStepCount(10),
+      system: SYSTEM_PROMPT,
+      prompt,
       temperature: 0.3,
       maxRetries: 1,
-      onStepFinish: (step) => {
-        const toolCall = step.toolCalls?.[0];
-        if (!toolCall) return;
-
-        const now = Date.now();
-        const duration = now - stepStartTime;
-        stepStartTime = now;
-
-        const label = TOOL_LABELS[toolCall.toolName] ?? toolCall.toolName;
-        const toolResult = step.toolResults?.[0];
-        const error = (toolResult as Record<string, unknown> | undefined)?.error as string | undefined;
-
-        onProgress?.({ type: "step", id: toolCall.toolName, label, status: "completed" });
-        onProgress?.({
-          type: "tool-invocation",
-          toolName: toolCall.toolName,
-          label,
-          input: toolCall.input,
-          output: error ? { error } : (toolResult?.output ?? null),
-          durationMs: duration,
-          status: error ? "error" : "completed",
-        });
-      },
     });
 
     let fullText = "";
@@ -175,9 +436,7 @@ export class FinancialAgent {
         fullText += part.text;
         onProgress?.({ type: "text-delta", text: part.text });
 
-        // Parse complete lines as section events
         const lines = fullText.split("\n");
-        // Keep the last (potentially incomplete) line in the buffer
         fullText = lines.pop() ?? "";
 
         for (const line of lines) {
@@ -188,6 +447,7 @@ export class FinancialAgent {
             const obj = JSON.parse(trimmed);
             if (obj.section === "done") {
               done = true;
+              onProgress?.({ type: "step", id: "generate-report", label: "Generating evidence-backed report", status: "completed" });
               return parseCollectedReport(collected, companyName);
             }
             onProgress?.({ type: "section", section: obj.section, data: obj });
@@ -199,6 +459,8 @@ export class FinancialAgent {
       }
     }
 
+    onProgress?.({ type: "step", id: "generate-report", label: "Generating evidence-backed report", status: "completed" });
+
     if (!done) {
       return parseCollectedReport(collected, companyName);
     }
@@ -207,7 +469,30 @@ export class FinancialAgent {
   }
 }
 
-// ─── Helpers ───────────────────────────────────────────────────────
+// ─── Report helpers ────────────────────────────────────────────────
+
+function emptyReport(ticker: string): AgentReport {
+  const empty = { conclusion: "Data unavailable — agent could not retrieve financial data.", evidence: [] as Evidence[] };
+  return {
+    company: ticker,
+    ticker: ticker.toUpperCase(),
+    filingDate: "Unknown",
+    companySnapshot: "Unable to retrieve company data.",
+    executiveSummary: "The agent encountered an error during data retrieval.",
+    businessOverview: empty,
+    revenueAnalysis: empty,
+    profitability: empty,
+    liquidity: empty,
+    debtAnalysis: empty,
+    growth: empty,
+    riskFactors: [],
+    keyRatios: {},
+    strengths: [],
+    weaknesses: [],
+    recommendation: { verdict: "hold", rationale: "Insufficient data to generate a recommendation." },
+    confidenceScore: { score: 0, reasoning: "Data retrieval failed." },
+  };
+}
 
 function applySectionToReport(collected: Record<string, unknown>, obj: Record<string, unknown>): void {
   const { section, ...data } = obj;
