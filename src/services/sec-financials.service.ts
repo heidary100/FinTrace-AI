@@ -4,6 +4,10 @@ import { cached } from "@/lib/cache";
 const USER_AGENT = "FinanceAgent (your-email@example.com)";
 const COMPANY_FACTS_BASE = "https://data.sec.gov/api/xbrl/companyfacts";
 
+const DEBUG = process.env.DEBUG_SEC === "true";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const debugLog = (...args: any[]) => { if (DEBUG) console.log("[sec-financials]", ...args); };
+
 const CONCEPT_MAP: Record<string, string[]> = {
   revenue: [
     "Revenues",
@@ -135,15 +139,28 @@ export async function extractFinancials(tickerOrCik: string): Promise<Normalized
   if (!rawFacts) throw new Error("No facts field in SEC response");
 
   const usGaap: Record<string, RawConcept> = rawFacts["us-gaap"] ?? {};
-  const topKeys = Object.keys(usGaap).slice(0, 20);
-  console.log(`[sec-financials] us-gaap keys (first 20):`, topKeys);
+  const allKeys = Object.keys(usGaap);
+
+  debugLog("raw SEC response size (bytes):", JSON.stringify(data).length);
+  debugLog("total us-gaap concepts available:", allKeys.length);
+
+  // Categorized key search
+  const revenueLike = allKeys.filter((k) => /revenue|sales|income/i.test(k));
+  const incomeLike = allKeys.filter((k) => /net.?income|profit.?loss|earning/i.test(k));
+  const assetLike = allKeys.filter((k) => /asset|liabilit|equity|balance/i.test(k));
+
+  debugLog("available revenue-like fields:", revenueLike);
+  debugLog("available income-like fields:", incomeLike);
+  debugLog("available asset-like fields:", assetLike);
+  debugLog("us-gaap keys (first 30):", allKeys.slice(0, 30));
 
   const raw: Record<string, RawFact[]> = {};
   for (const [key, candidates] of Object.entries(CONCEPT_MAP)) {
     const picked = pickFacts(usGaap, candidates);
-    console.log(`[sec-financials] ${key}: found ${picked.length} raw facts via tags [${candidates.join(", ")}]`);
+    debugLog(`${key}: search tags [${candidates.join(", ")}] → ${picked.length} raw facts`);
     raw[key] = filterAnnual(picked);
-    console.log(`[sec-financials] ${key}: ${raw[key].length} annual facts, sample:`, raw[key].slice(-3).map((f) => ({ fy: f.fy, val: f.val })));
+    const sample = raw[key].slice(-3).map((f) => ({ fy: f.fy, val: f.val }));
+    debugLog(`${key}: ${raw[key].length} annual facts, sample:`, sample);
   }
 
   // Compute equity from assets - liabilities if not found
