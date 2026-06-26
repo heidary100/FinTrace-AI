@@ -1,18 +1,14 @@
 import type { SecError, Latest10KResult, ExtractedSection } from "@/types/sec";
+import { getTickerMapping, getCIK, padCIK } from "./sec-mapping.service";
 
 const USER_AGENT = "FinanceAgent (your-email@example.com)";
-const CIK_MAPPING_URL = "https://www.sec.gov/files/company_tickers.json";
 const SUBMISSIONS_BASE = "https://data.sec.gov/submissions";
 const COMPANY_FACTS_BASE = "https://data.sec.gov/api/xbrl/companyfacts";
 const EDGAR_ARCHIVES = "https://www.sec.gov/Archives/edgar/data";
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 1000;
 
-export interface TickerMapping {
-  cik: string;
-  name: string;
-  ticker: string;
-}
+export type { TickerMapping } from "./sec-mapping.service";
 
 export interface RecentFiling {
   accessionNumber: string;
@@ -51,31 +47,6 @@ function toSecError(error: unknown): SecError {
   return { code: "SEC_UNKNOWN_ERROR", message: "An unknown error occurred", status: 500 };
 }
 
-let tickerCache: Record<string, TickerMapping> | null = null;
-
-export async function getCIKFromTicker(ticker: string): Promise<TickerMapping> {
-  if (!tickerCache) {
-    const res = await fetch(CIK_MAPPING_URL, {
-      headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-    });
-    if (!res.ok) throw new Error(`Failed to fetch CIK mapping: ${res.status}`);
-    const raw: Record<string, { cik_str: number; ticker: string; title: string }> = await res.json();
-    tickerCache = {};
-    for (const key of Object.keys(raw)) {
-      const e = raw[key];
-      tickerCache[e.ticker] = { cik: String(e.cik_str), name: e.title, ticker: e.ticker };
-    }
-  }
-  const upper = ticker.toUpperCase();
-  const entry = tickerCache[upper];
-  if (!entry) throw new Error(`Ticker "${ticker}" not found in SEC CIK mapping`);
-  return entry;
-}
-
-function padCIK(cik: string): string {
-  return cik.padStart(10, "0");
-}
-
 async function secFetch(url: string, retries = MAX_RETRIES): Promise<Response> {
   for (let i = 0; i < retries; i++) {
     const res = await fetch(url, {
@@ -93,7 +64,7 @@ async function secFetch(url: string, retries = MAX_RETRIES): Promise<Response> {
 }
 
 export async function getCompanySubmissions(ticker: string): Promise<CompanySubmissions> {
-  const { cik, name } = await getCIKFromTicker(ticker);
+  const { cik, name } = await getTickerMapping(ticker);
   const padded = padCIK(cik);
   const res = await secFetch(`${SUBMISSIONS_BASE}/CIK${padded}.json`);
   const data: Record<string, unknown> = await res.json();
@@ -117,7 +88,7 @@ export async function getCompanySubmissions(ticker: string): Promise<CompanySubm
 }
 
 export async function getCompanyFacts(ticker: string): Promise<CompanyFactsResult> {
-  const { cik } = await getCIKFromTicker(ticker);
+  const { cik } = await getTickerMapping(ticker);
   const padded = padCIK(cik);
   const res = await secFetch(`${COMPANY_FACTS_BASE}/CIK${padded}.json`);
   const data: Record<string, unknown> = await res.json();
@@ -172,7 +143,7 @@ function buildFilingResult(ticker: string, formType: string, cik: string, name: 
 
 export async function searchLatest10K(ticker: string): Promise<Latest10KResult | SecError> {
   try {
-    const { cik, name } = await getCIKFromTicker(ticker);
+    const { cik, name } = await getTickerMapping(ticker);
     const subs = await getCompanySubmissions(ticker);
     const filing = subs.filings.find((f) => f.form === "10-K");
     if (!filing) return { code: "NOT_FOUND", message: `No 10-K filings found for ${ticker}`, status: 404 };
@@ -184,7 +155,7 @@ export async function searchLatest10K(ticker: string): Promise<Latest10KResult |
 
 export async function getLatest10Q(ticker: string): Promise<Latest10KResult | SecError> {
   try {
-    const { cik, name } = await getCIKFromTicker(ticker);
+    const { cik, name } = await getTickerMapping(ticker);
     const subs = await getCompanySubmissions(ticker);
     const filing = subs.filings.find((f) => f.form === "10-Q");
     if (!filing) return { code: "NOT_FOUND", message: `No 10-Q filings found for ${ticker}`, status: 404 };

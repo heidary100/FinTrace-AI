@@ -1,4 +1,5 @@
-import { getCIKFromTicker, getCompanySubmissions } from "./sec-edgar.service";
+import { getTickerMapping } from "./sec-mapping.service";
+import { getCompanySubmissions } from "./sec-edgar.service";
 
 export interface CompanyProfile {
   logo: string;
@@ -24,7 +25,7 @@ function formatMarketCap(value: number | null | undefined): string {
 }
 
 export async function getCompanyProfile(ticker: string): Promise<CompanyProfile> {
-  const mapping = await getCIKFromTicker(ticker).catch(() => null);
+  const mapping = await getTickerMapping(ticker).catch(() => null);
   const subs = mapping ? await getCompanySubmissions(ticker).catch(() => null) : null;
 
   const t = ticker.toUpperCase();
