@@ -9,7 +9,6 @@ import {
   BarChart3,
   FileWarning,
   Lightbulb,
-  Target,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {

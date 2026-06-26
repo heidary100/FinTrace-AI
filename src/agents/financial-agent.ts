@@ -1,4 +1,4 @@
-import { generateText } from "ai";
+import { streamText } from "ai";
 import { model } from "@/lib/ai";
 import { builtinTools } from "@/tools/registry";
 import { calculateFinancialRatios } from "@/tools/financial-ratios";
@@ -49,8 +49,15 @@ export interface ProgressEvent {
   details?: string;
 }
 
+export interface TextDeltaEvent {
+  type: "text-delta";
+  text: string;
+}
+
+export type AgentEvent = ProgressEvent | TextDeltaEvent;
+
 export interface AnalyzeOptions {
-  onProgress?: (event: ProgressEvent) => void;
+  onProgress?: (event: AgentEvent) => void;
 }
 
 const STEPS = [
@@ -93,7 +100,7 @@ export class FinancialAgent {
       errors: new Map(),
     };
 
-    const { onProgress } = options ?? {};
+    const onProgress = options?.onProgress;
 
     emit(onProgress, "planning", "completed");
     emit(onProgress, "search", "in-progress");
@@ -111,8 +118,6 @@ export class FinancialAgent {
     emit(onProgress, "search", "completed");
     emit(onProgress, "download", "completed");
     emit(onProgress, "financials", "in-progress");
-
-    const companyName = filing.companyName;
 
     // Phase 2: Extract financial statements
     const statements = await extractFinancialStatements(ticker);
@@ -160,7 +165,7 @@ export class FinancialAgent {
     emit(onProgress, "report", "in-progress");
 
     // Phase 5: Generate executive summary and structured report via LLM
-    const report = await this.generateReport(context);
+    const report = await this.generateReport(context, onProgress);
 
     emit(onProgress, "report", "completed");
 
@@ -169,6 +174,7 @@ export class FinancialAgent {
 
   private async generateReport(
     context: AgentContext,
+    onProgress?: (event: AgentEvent) => void,
   ): Promise<AgentReport> {
     const filing = context.results.get("filing") as Record<string, unknown>;
     const statements = context.results.get("financialStatements") as
@@ -203,7 +209,7 @@ export class FinancialAgent {
         : "None",
     ].join("\n");
 
-    const { text } = await generateText({
+    const result = streamText({
       model: this.runtime.getModel(),
       system: [
         this.runtime.getSystemPrompt(),
@@ -218,7 +224,16 @@ export class FinancialAgent {
       maxRetries: 1,
     });
 
-    return parseReportJson(text, context.ticker, filing?.companyName as string);
+    let fullText = "";
+
+    for await (const part of result.fullStream) {
+      if (part.type === "text-delta") {
+        fullText += part.text;
+        onProgress?.({ type: "text-delta", text: part.text });
+      }
+    }
+
+    return parseReportJson(fullText, context.ticker, filing?.companyName as string);
   }
 }
 

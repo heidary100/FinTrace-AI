@@ -12,10 +12,6 @@ import type {
   SecError,
 } from "@/types/sec";
 
-const USER_AGENT =
-  process.env.SEC_USER_AGENT ??
-  "Finance Intelligence Agent (contact@example.com)";
-
 function getApi() {
   return secEdgarApi;
 }
@@ -90,10 +86,6 @@ function extractSection(
     .slice(startIndex + 1, endIndex)
     .join("\n")
     .trim();
-}
-
-function extractFileNumber(accessionNumber: string): string {
-  return accessionNumber.replace(/-/g, "");
 }
 
 export async function searchLatest10K(

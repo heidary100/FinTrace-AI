@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { FinancialAgent } from "@/agents/financial-agent";
-import type { ProgressEvent } from "@/agents/financial-agent";
+import type { AgentEvent } from "@/agents/financial-agent";
 
 const agent = new FinancialAgent();
 
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
 
   const stream = new ReadableStream({
     async start(controller) {
-      const send = (event: ProgressEvent | { type: "report"; report: unknown } | { type: "error"; error: string }) => {
+      const send = (event: AgentEvent | { type: "report"; report: unknown } | { type: "error"; error: string }) => {
         controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       };
 
