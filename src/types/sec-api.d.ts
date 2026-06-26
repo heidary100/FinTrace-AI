@@ -29,11 +29,23 @@ declare module "sec-api" {
     }): Promise<unknown>;
   }
 
+  interface SecApiMappingApi {
+    setApiKey(key: string): void;
+    resolve(parameter: string, value: string): Promise<unknown>;
+  }
+
+  interface SecApiFloatApi {
+    setApiKey(key: string): void;
+    getFloat(params: { ticker?: string; cik?: string }): Promise<unknown>;
+  }
+
   const secApi: {
     setApiKey(key: string): void;
     queryApi: SecApiQueryApi;
     extractorApi: SecApiExtractorApi;
     xbrlApi: SecApiXbrlApi;
+    mappingApi: SecApiMappingApi;
+    floatApi: SecApiFloatApi;
   };
 
   export = secApi;

@@ -7,9 +7,11 @@ import { COMPANIES } from "@/types";
 import type { ActivityStep } from "@/types/agent-activity";
 import type { AgentReport } from "@/agents/framework";
 import type { AgentEvent } from "@/agents/financial-agent";
+import type { CompanyProfile } from "@/services/company-profile";
 import { CompanyButton } from "./company-button";
 import { AgentActivitySidebar } from "@/features/agent-activity";
 import { ReportViewer } from "@/features/report-viewer";
+import { CompanyProfileCard } from "@/features/company-profile";
 import { AgentAvatar } from "@/features/layout";
 
 export function HeroSection() {
@@ -21,6 +23,7 @@ export function HeroSection() {
   const [error, setError] = useState<string | null>(null);
   const [streamingText, setStreamingText] = useState("");
   const [reportVisible, setReportVisible] = useState(false);
+  const [profile, setProfile] = useState<CompanyProfile | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const handleSelect = useCallback(async (ticker: string) => {
@@ -31,8 +34,20 @@ export function HeroSection() {
     setStreamingText("");
     setReportVisible(false);
     setSteps([]);
+    setProfile(null);
     setSidebarVisible(true);
     setLoading(true);
+
+    // Fetch company profile
+    try {
+      const profileRes = await fetch(`/api/company?ticker=${encodeURIComponent(ticker)}`);
+      if (profileRes.ok) {
+        const p = await profileRes.json();
+        if (!p.error) setProfile(p);
+      }
+    } catch {
+      // profile fetch is best-effort
+    }
 
     toast.promise(
       (async () => {
@@ -145,6 +160,12 @@ export function HeroSection() {
             ))}
           </div>
         </div>
+
+        {profile && !report && (
+          <div className="mt-12 max-w-2xl w-full mx-auto">
+            <CompanyProfileCard profile={profile} />
+          </div>
+        )}
 
         {loading && (
           <div className="mt-12 max-w-lg w-full mx-auto space-y-6 animate-fade-in">
