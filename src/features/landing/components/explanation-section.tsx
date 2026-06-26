@@ -67,23 +67,23 @@ const SECTIONS = [
 
 export function ExplanationSection() {
   return (
-    <section className="px-6 py-20 border-t border-border/30">
+    <section className="px-6 py-24 border-t border-border/30">
       <div className="max-w-4xl mx-auto">
-        <div className="mb-16">
+        <div className="mb-20">
           <span className="text-label">
             System Documentation
           </span>
           <h2 className="text-heading mt-3">
             System Overview
           </h2>
-          <p className="text-body text-muted-foreground mt-4 max-w-2xl">
+          <p className="text-body text-muted-foreground mt-4 max-w-2xl leading-relaxed">
             The following sections define FinanceAgent architecture, methodology,
             output guarantees, differentiation from conversational systems, and
             intended use cases.
           </p>
         </div>
 
-        <div className="space-y-12">
+        <div className="space-y-8">
           {SECTIONS.map(({ number, icon: Icon, title, body }, i) => (
             <div
               key={number}

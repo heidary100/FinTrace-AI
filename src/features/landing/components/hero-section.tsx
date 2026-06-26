@@ -215,18 +215,19 @@ export function HeroSection() {
   return (
     <div className="flex flex-1">
       {/* Main content */}
-      <section className="flex flex-col flex-1 px-6 py-16 sm:py-20 min-w-0">
+      <section className="flex flex-col flex-1 px-6 py-24 border-t border-border/30 min-w-0">
         {/* Company Selection */}
         <div className="max-w-6xl mx-auto w-full">
-          <div className="text-center mb-10">
+          <div className="text-center mb-14">
             <span className="text-label">
               Company Selection
             </span>
-            <h2 className="text-heading mt-2">
+            <h2 className="text-heading mt-3">
               Select a Company to Analyze
             </h2>
-            <p className="text-body text-muted-foreground mt-2">
-              Each analysis retrieves the latest SEC 10-K filing and produces a structured report.
+            <p className="text-body text-muted-foreground mt-3 max-w-xl mx-auto leading-relaxed">
+              Each analysis retrieves the latest SEC 10-K filing and produces a structured
+              evidence-backed report with financial ratios, risk evaluation, and investment recommendation.
             </p>
           </div>
 

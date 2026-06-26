@@ -13,6 +13,16 @@ export function Header() {
             Finance<span className="text-muted-foreground">Agent</span>
           </span>
         </Link>
+
+        <div className="flex items-center gap-6">
+          <span className="hidden sm:inline text-xs text-muted-foreground font-medium">
+            Autonomous Financial Analysis
+          </span>
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-emerald-500/80" />
+            System Active
+          </span>
+        </div>
       </nav>
     </header>
   );
