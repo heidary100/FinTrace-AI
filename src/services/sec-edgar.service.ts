@@ -1,5 +1,6 @@
 import type { SecError, Latest10KResult, ExtractedSection } from "@/types/sec";
 import { getTickerMapping, getCIK, padCIK } from "./sec-mapping.service";
+import { cached } from "@/lib/cache";
 
 const USER_AGENT = "FinanceAgent (your-email@example.com)";
 const SUBMISSIONS_BASE = "https://data.sec.gov/submissions";
@@ -66,8 +67,11 @@ async function secFetch(url: string, retries = MAX_RETRIES): Promise<Response> {
 export async function getCompanySubmissions(ticker: string): Promise<CompanySubmissions> {
   const { cik, name } = await getTickerMapping(ticker);
   const padded = padCIK(cik);
-  const res = await secFetch(`${SUBMISSIONS_BASE}/CIK${padded}.json`);
-  const data: Record<string, unknown> = await res.json();
+  const url = `${SUBMISSIONS_BASE}/CIK${padded}.json`;
+  const data = await cached(`submissions:${ticker}`, async () => {
+    const res = await secFetch(url);
+    return res.json() as Promise<Record<string, unknown>>;
+  });
   const recent = (data as Record<string, any>).filings?.recent;
   if (!recent) throw new Error(`No filing data for CIK ${padded}`);
 
@@ -90,8 +94,11 @@ export async function getCompanySubmissions(ticker: string): Promise<CompanySubm
 export async function getCompanyFacts(ticker: string): Promise<CompanyFactsResult> {
   const { cik } = await getTickerMapping(ticker);
   const padded = padCIK(cik);
-  const res = await secFetch(`${COMPANY_FACTS_BASE}/CIK${padded}.json`);
-  const data: Record<string, unknown> = await res.json();
+  const url = `${COMPANY_FACTS_BASE}/CIK${padded}.json`;
+  const data = await cached(`company-facts:${padded}`, async () => {
+    const res = await secFetch(url);
+    return res.json() as Promise<Record<string, unknown>>;
+  });
 
   const usGaap = ((data as any).facts?.usGaap ?? {}) as Record<string, any>;
   const facts: CompanyFactsResult["facts"] = {};

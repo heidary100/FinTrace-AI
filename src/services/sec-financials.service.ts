@@ -1,4 +1,5 @@
 import { getTickerMapping, padCIK } from "./sec-mapping.service";
+import { cached } from "@/lib/cache";
 
 const USER_AGENT = "FinanceAgent (your-email@example.com)";
 const COMPANY_FACTS_BASE = "https://data.sec.gov/api/xbrl/companyfacts";
@@ -82,12 +83,14 @@ export async function extractFinancials(tickerOrCik: string): Promise<Normalized
     padded = padCIK(cik);
   }
 
-  const res = await fetch(`${COMPANY_FACTS_BASE}/CIK${padded}.json`, {
-    headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+  const url = `${COMPANY_FACTS_BASE}/CIK${padded}.json`;
+  const data = await cached(`company-facts:${padded}`, async () => {
+    const res = await fetch(url, {
+      headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+    });
+    if (!res.ok) throw new Error(`Company facts fetch failed (${res.status})`);
+    return res.json() as Promise<{ facts?: { usGaap?: Record<string, RawConcept> } }>;
   });
-  if (!res.ok) throw new Error(`Company facts fetch failed (${res.status})`);
-
-  const data: { facts?: { usGaap?: Record<string, RawConcept> } } = await res.json();
   const usGaap = data.facts?.usGaap ?? {};
 
   const raw: Record<string, RawFact[]> = {};

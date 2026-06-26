@@ -1,3 +1,5 @@
+import { cached, DEFAULT_TTL } from "@/lib/cache";
+
 const USER_AGENT = "FinanceAgent (your-email@example.com)";
 const CIK_MAPPING_URL = "https://www.sec.gov/files/company_tickers.json";
 
@@ -6,8 +8,6 @@ export interface TickerMapping {
   name: string;
   ticker: string;
 }
-
-let cache: Record<string, TickerMapping> | null = null;
 
 async function loadMapping(): Promise<Record<string, TickerMapping>> {
   const res = await fetch(CIK_MAPPING_URL, {
@@ -20,7 +20,6 @@ async function loadMapping(): Promise<Record<string, TickerMapping>> {
     const e = raw[key];
     map[e.ticker] = { cik: String(e.cik_str), name: e.title, ticker: e.ticker };
   }
-  cache = map;
   return map;
 }
 
@@ -29,7 +28,7 @@ export function padCIK(cik: string): string {
 }
 
 export async function getCIK(ticker: string): Promise<string> {
-  const map = cache ?? await loadMapping();
+  const map = await cached("ticker-mapping", loadMapping, DEFAULT_TTL);
   const upper = ticker.toUpperCase();
   const entry = map[upper];
   if (!entry) throw new Error(`Ticker "${ticker}" not found in SEC CIK mapping`);
@@ -37,7 +36,7 @@ export async function getCIK(ticker: string): Promise<string> {
 }
 
 export async function getTickerMapping(ticker: string): Promise<TickerMapping> {
-  const map = cache ?? await loadMapping();
+  const map = await cached("ticker-mapping", loadMapping, DEFAULT_TTL);
   const upper = ticker.toUpperCase();
   const entry = map[upper];
   if (!entry) throw new Error(`Ticker "${ticker}" not found in SEC CIK mapping`);
