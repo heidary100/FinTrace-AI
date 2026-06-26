@@ -1,10 +1,10 @@
 import { Landmark, Bot, Wrench, FileCheck2 } from "lucide-react";
 
 const BADGES = [
-  { icon: Landmark, label: "SEC Filings Powered" },
-  { icon: Bot, label: "Multi-step AI Agent" },
+  { icon: Landmark, label: "SEC EDGAR Data Source" },
+  { icon: Bot, label: "Autonomous Agent Architecture" },
   { icon: Wrench, label: "Tool-based Reasoning" },
-  { icon: FileCheck2, label: "Evidence-based Reports" },
+  { icon: FileCheck2, label: "Evidence-backed Outputs" },
 ];
 
 export function LandingHero() {
@@ -19,7 +19,7 @@ export function LandingHero() {
       <div className="relative max-w-3xl mx-auto text-center space-y-8 w-full">
         <span className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/40 px-4 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur-sm">
           <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Autonomous Financial Intelligence System
+          Autonomous Financial Analysis System
         </span>
 
         <h1 className="text-hero">
@@ -27,12 +27,15 @@ export function LandingHero() {
         </h1>
 
         <p className="text-xl text-muted-foreground font-light max-w-2xl mx-auto leading-relaxed">
-          Autonomous Financial Intelligence System
+          An autonomous AI agent for financial analysis of SEC filings
         </p>
 
         <p className="text-body text-foreground/70 max-w-2xl mx-auto">
-          Analyze SEC filings using an autonomous AI agent that plans, retrieves,
-          and executes financial analysis workflows.
+          FinanceAgent is a research system that autonomously retrieves SEC filings,
+          extracts structured financial data, computes analytical metrics, and produces
+          evidence-backed investment reports using multi-step tool-based reasoning.
+          It is not a conversational interface — it is a pipeline of retrieval,
+          computation, and synthesis steps executed by an AI agent.
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-6">

@@ -1,61 +1,115 @@
-import { Bot, FileText, TrendingUp, GraduationCap } from "lucide-react";
+import {
+  Bot,
+  Workflow,
+  FileCheck2,
+  GitCompare,
+  GraduationCap,
+} from "lucide-react";
 
-const PILLARS = [
+const SECTIONS = [
   {
+    number: "01",
     icon: Bot,
-    title: "What the System Does",
-    body: "FinanceAgent is an autonomous AI system that retrieves 10-K and 10-Q filings from the SEC EDGAR database, extracts financial statements and risk factors, computes key ratios and growth metrics, and synthesizes structured investment reports — all without human intervention.",
+    title: "System Definition",
+    body: [
+      "FinanceAgent is an autonomous AI agent that performs financial analysis using SEC filings as its primary data source. Given a stock ticker, the agent independently retrieves the latest 10-K or 10-Q filing, extracts relevant sections (financial statements, risk factors, business overview), computes financial ratios and growth metrics, and synthesizes a structured investment report.",
+      "The system operates without human intervention between input and output. It plans its own analysis workflow, selects which tools to invoke, executes them in sequence, and validates results against source data before producing final conclusions.",
+    ],
   },
   {
-    icon: FileText,
-    title: "How It Differs From Chatbots",
-    body: "Unlike a chatbot that answers questions conversationally, FinanceAgent plans an analysis workflow, selects and invokes the right tools in sequence, validates its outputs against source data, and produces evidence-backed conclusions. Every claim cites its SEC filing source.",
+    number: "02",
+    icon: Workflow,
+    title: "Methodology",
+    body: [
+      "The agent's methodology consists of four stages:",
+      "1. SEC Filing Retrieval — Queries the SEC EDGAR database via the sec-api SDK to locate the most recent annual (10-K) or quarterly (10-Q) filing for a given ticker. Returns filing metadata including accession number, filing date, and document URLs.",
+      "2. Structured Financial Extraction — Uses the SEC-API extractor to isolate specific filing sections: Item 1 (Business Overview), Item 1A (Risk Factors), Item 7 (Management Discussion and Analysis), and Item 8 (Financial Statements). Each section is returned as structured text.",
+      "3. Multi-step Agent Planning — A large language model generates a step-by-step analysis plan based on the ticker and available tools. The agent decides which tools to call, in what order, based on the results of previous steps — not a fixed pipeline.",
+      "4. Tool-based Computation — Executes analytical tools (financial ratio calculator, growth metrics calculator) with inputs derived from extracted filing data. Results are fed back into the agent context for subsequent reasoning steps.",
+    ],
   },
   {
-    icon: TrendingUp,
-    title: "What It Produces",
-    body: "Structured reports covering revenue analysis, profitability, liquidity, debt, growth, and risk factors — each with supporting evidence, calculations, and confidence scores derived from the quality of available data, not from assumptions.",
+    number: "03",
+    icon: FileCheck2,
+    title: "Output Guarantees",
+    body: [
+      "Every report produced by FinanceAgent includes the following structured sections, each with supporting evidence:",
+      "Executive Summary — A concise overview of the company's financial position based on extracted data.",
+      "Financial Ratio Analysis — Profitability (net margin, ROA, ROE), liquidity (current ratio), leverage (debt-to-equity), efficiency (asset turnover), and cash flow ratios, each with source data and calculation shown.",
+      "Risk Evaluation — Key risk factors extracted from Item 1A of the 10-K, summarized with source references.",
+      "Evidence-based Recommendations — A structured investment recommendation (Strong Buy through Strong Sell) with a confidence score derived from the completeness and quality of available data, not from assumptions.",
+      "Where data is insufficient for a conclusion, the system explicitly states which data is missing and why, rather than inferring or fabricating values.",
+    ],
   },
   {
+    number: "04",
+    icon: GitCompare,
+    title: "Differentiation",
+    body: [
+      "Chatbot systems accept natural language queries and generate conversational responses using a language model's parametric knowledge. They do not retrieve external data, execute analytical tools, or produce structured outputs with traceable evidence.",
+      "FinanceAgent is an autonomous agent that uses tools to retrieve real SEC filing data, computes financial metrics from that data, and produces structured reports where every conclusion cites its source. The agent's reasoning is tool-mediated: it does not answer from memory — it retrieves, computes, and reports.",
+      "The key architectural distinction: a chatbot generates text from a prompt. FinanceAgent executes a workflow of tool calls, each producing structured data, and synthesizes those results into an evidence-backed report.",
+    ],
+  },
+  {
+    number: "05",
     icon: GraduationCap,
-    title: "Intended Use",
-    body: "Designed for academic and research purposes: studying autonomous agent architectures, evaluating tool-based reasoning on financial documents, and benchmarking AI-generated investment analysis against professional analyst reports.",
+    title: "Intended Use Cases",
+    body: [
+      "FinanceAgent is designed for the following research and educational contexts:",
+      "Academic Research — Studying autonomous agent architectures, tool-based reasoning patterns, and multi-step planning on financial documents. The system's tool invocation log supports analysis of agent decision-making.",
+      "Financial AI Systems Evaluation — Benchmarking AI-generated financial analysis against professional analyst reports. The evidence-backed output format enables direct comparison of conclusions and supporting data.",
+      "Grant Proposal Support — Demonstrating feasibility of autonomous financial analysis systems in research grant applications. The system serves as a reference implementation for tool-augmented LLM agents in domain-specific analysis tasks.",
+      "Educational Demonstrations — Teaching concepts of autonomous agents, tool orchestration, and evidence-based reasoning in finance and AI courses. The Demo Mode panel visualizes each tool invocation in real time.",
+    ],
   },
 ];
 
 export function ExplanationSection() {
   return (
     <section className="px-6 py-20 border-t border-border/30">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-16">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-16">
           <span className="text-label">
-            System Overview
+            System Documentation
           </span>
           <h2 className="text-heading mt-3">
-            Not a Chatbot. A Financial Analysis Engine.
+            System Overview
           </h2>
-          <p className="text-body text-muted-foreground mt-4 max-w-2xl mx-auto">
-            FinanceAgent combines SEC filing retrieval, structured data extraction,
-            and autonomous tool orchestration to produce research-grade financial analysis.
+          <p className="text-body text-muted-foreground mt-4 max-w-2xl">
+            The following sections define FinanceAgent architecture, methodology,
+            output guarantees, differentiation from conversational systems, and
+            intended use cases.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {PILLARS.map(({ icon: Icon, title, body }, i) => (
+        <div className="space-y-12">
+          {SECTIONS.map(({ number, icon: Icon, title, body }, i) => (
             <div
-              key={title}
-              className="glass-card glass-card-hover group relative p-6 animate-fade-in-up"
-              style={{ animationDelay: `${i * 100}ms` }}
+              key={number}
+              className="glass-card glass-card-hover group relative p-8 animate-fade-in-up"
+              style={{ animationDelay: `${i * 80}ms` }}
             >
-              <div className="flex items-center gap-3 mb-3">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/20 transition-all group-hover:bg-primary/15 group-hover:ring-primary/30">
-                  <Icon className="size-4 text-primary" />
+              <div className="flex items-start gap-5">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/20 transition-all group-hover:bg-primary/15 group-hover:ring-primary/30">
+                  <Icon className="size-5 text-primary" />
                 </div>
-                <h3 className="text-subheading">{title}</h3>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-3 mb-4">
+                    <span className="font-mono text-xs font-semibold text-muted-foreground tabular-nums">
+                      {number}
+                    </span>
+                    <h3 className="text-subheading">{title}</h3>
+                  </div>
+                  <div className="space-y-3">
+                    {body.map((paragraph, j) => (
+                      <p key={j} className="text-body text-muted-foreground leading-relaxed">
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <p className="text-body text-muted-foreground">
-                {body}
-              </p>
             </div>
           ))}
         </div>
