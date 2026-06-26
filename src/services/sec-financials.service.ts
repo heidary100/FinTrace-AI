@@ -5,7 +5,6 @@ const USER_AGENT = "FinanceAgent (your-email@example.com)";
 const COMPANY_FACTS_BASE = "https://data.sec.gov/api/xbrl/companyfacts";
 
 const DEBUG = process.env.DEBUG_SEC === "true";
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const debugLog = (...args: any[]) => { if (DEBUG) console.log("[sec-financials]", ...args); };
 
 const CONCEPT_MAP: Record<string, string[]> = {
@@ -17,6 +16,10 @@ const CONCEPT_MAP: Record<string, string[]> = {
     "TotalRevenues",
     "OperatingRevenue",
     "Revenue",
+    "TotalOperatingIncome",
+    "InterestIncome",
+    "NoninterestIncome",
+    "TotalRevenueAndOtherIncome",
   ],
   grossProfit: ["GrossProfit"],
   operatingIncome: ["OperatingIncomeLoss"],
@@ -25,6 +28,8 @@ const CONCEPT_MAP: Record<string, string[]> = {
     "ProfitLoss",
     "NetIncomeAvailableToCommonStockholders",
     "NetIncomeFromContinuingOperations",
+    "NetIncomeAttributableToParent",
+    "ProfitLossFromContinuingOperations",
   ],
   assets: ["Assets", "TotalAssets"],
   liabilities: ["Liabilities", "TotalLiabilities"],
@@ -33,20 +38,24 @@ const CONCEPT_MAP: Record<string, string[]> = {
     "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
     "EquityAttributableToParent",
     "TotalEquity",
+    "ShareholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
   ],
   operatingCashFlow: [
     "NetCashProvidedByOperatingActivities",
     "NetCashProvidedByUsedInOperatingActivities",
     "NetCashFromOperatingActivities",
     "CashFlowsFromOperatingUsedInOperatingActivities",
+    "NetCashProvidedByOperatingActivitiesContinuingOperations",
   ],
   investingCashFlow: [
     "NetCashUsedInInvestingActivities",
     "NetCashFromInvestingActivities",
+    "NetCashProvidedByUsedInInvestingActivities",
   ],
   financingCashFlow: [
     "NetCashProvidedByFinancingActivities",
     "NetCashFromFinancingActivities",
+    "NetCashProvidedByUsedInFinancingActivities",
   ],
 };
 
@@ -66,7 +75,10 @@ function pickFacts(concepts: Record<string, RawConcept>, candidates: string[]): 
   for (const tag of candidates) {
     const concept = concepts[tag];
     if (!concept) continue;
-    const raw = concept.units?.USD ?? concept.units?.usd ?? [];
+    const usdKey = Object.keys(concept.units ?? {}).find(
+      (k) => k.toUpperCase() === "USD"
+    );
+    const raw = usdKey ? concept.units[usdKey] : [];
     if (raw.length > 0) return raw;
   }
   return [];
@@ -131,12 +143,25 @@ export async function extractFinancials(tickerOrCik: string): Promise<Normalized
     const res = await fetch(url, {
       headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
     });
-    if (!res.ok) throw new Error(`Company facts fetch failed (${res.status})`);
-    return res.json() as Promise<Record<string, unknown>>;
+    // On HTTP error, return empty facts to allow graceful degradation
+    if (!res.ok) {
+      return { facts: { usGaap: {} } };
+    }
+    return res.json() as Promise<{ facts?: { usGaap?: Record<string, RawConcept> } }>;
   });
 
   const rawFacts = (data as any)?.facts;
-  if (!rawFacts) throw new Error("No facts field in SEC response");
+  if (!rawFacts) {
+    // No facts at all, return empty
+    return {
+      revenue: [],
+      netIncome: [],
+      assets: [],
+      liabilities: [],
+      cashFlow: [],
+      metadata: { fiscalPeriods: [] },
+    };
+  }
 
   const usGaap: Record<string, RawConcept> = rawFacts["us-gaap"] ?? {};
   const allKeys = Object.keys(usGaap);
@@ -158,29 +183,51 @@ export async function extractFinancials(tickerOrCik: string): Promise<Normalized
   for (const [key, candidates] of Object.entries(CONCEPT_MAP)) {
     const picked = pickFacts(usGaap, candidates);
     debugLog(`${key}: search tags [${candidates.join(", ")}] → ${picked.length} raw facts`);
-    raw[key] = filterAnnual(picked);
-    const sample = raw[key].slice(-3).map((f) => ({ fy: f.fy, val: f.val }));
-    debugLog(`${key}: ${raw[key].length} annual facts, sample:`, sample);
+    if (picked.length === 0) {
+      debugLog(`${key}: no raw facts found for any of the candidate tags`);
+      raw[key] = [];
+      continue;
+    }
+    const filtered = filterAnnual(picked);
+    raw[key] = filtered;
+    const sample = filtered.slice(-3).map((f) => ({ fy: f.fy, val: f.val }));
+    debugLog(`${key}: ${filtered.length} annual facts, sample:`, sample);
   }
 
   // Compute equity from assets - liabilities if not found
-  if (raw.equity.length === 0 && raw.assets.length > 0 && raw.liabilities.length > 0) {
-    const years = new Set(raw.assets.map((f) => f.fy));
+  if (
+    (raw.equity.length === 0 || raw.equity.every((f) => f.val === 0)) &&
+    raw.assets.length > 0 &&
+    raw.liabilities.length > 0
+  ) {
+    const years = new Set(
+      [...raw.assets.map((f) => f.fy), ...raw.liabilities.map((f) => f.fy)].filter(
+        (fy): fy is number => fy !== undefined,
+      ),
+    );
     for (const y of years) {
       const a = raw.assets.find((f) => f.fy === y);
       const l = raw.liabilities.find((f) => f.fy === y);
       if (a && l) {
-        raw.equity.push({ end: a.end, val: a.val - l.val, fy: y, fp: "FY" });
+        // Avoid duplicating
+        const exists = raw.equity.some((f) => f.fy === y);
+        if (!exists) {
+          raw.equity.push({ end: a.end, val: a.val - l.val, fy: y, fp: "FY" });
+        }
       }
     }
-    raw.equity.sort((a, b) => (a.fy ?? 0) - (b.fy ?? 0));
+    // Sort by fy
+    if (raw.equity.length > 0) {
+      raw.equity.sort((a, b) => (a.fy ?? 0) - (b.fy ?? 0));
+    }
   }
 
   // Determine periods from the metric with the most data
   const allPeriodSets = Object.values(raw)
     .filter((a) => a.length > 0)
     .map((a) => a.map((f) => `FY${f.fy}`));
-  const periods = allPeriodSets.sort((a, b) => b.length - a.length)[0] ?? [];
+  const periods =
+    allPeriodSets.sort((a, b) => b.length - a.length)[0] ?? [];
 
   const MAX_PERIODS = 10;
   const extract = (arr: RawFact[], periodsCount: number): number[] => {

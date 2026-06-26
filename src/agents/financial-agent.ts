@@ -245,6 +245,8 @@ const SYSTEM_PROMPT = [
   "",
   "PIPELINE: SEC XBRL API \u2192 STRUCTURED JSON \u2192 LLM REASONING",
   "All data was retrieved from the SEC EDGAR company facts API as typed numeric arrays.",
+  "We attempted to extract each financial concept using multiple equivalent XBRL tags (e.g. for Revenue: Revenues, SalesRevenueNet, TotalRevenues, etc.)",
+  "and fell back to quarterly data when annual was unavailable, computing equity from assets-liabilities when needed.",
   "",
   "MANDATORY: You MUST produce ALL 15 sections. Never skip a section.",
   "If data for a specific metric is unavailable, explain exactly which SEC XBRL field",
@@ -496,16 +498,39 @@ export class FinancialAgent {
             // incomplete JSON — wait for more text
           }
         }
-      }
-    }
+}
+   }
 
-    onProgress?.({ type: "step", id: "generate-report", label: "Generating evidence-backed report", status: "completed" });
+   // Compute confidence score based on data completeness of core financial fields
+   const nonEmptyFields = [
+     financials.revenue.length > 0,
+     financials.netIncome.length > 0,
+     financials.assets.length > 0,
+     financials.liabilities.length > 0,
+     financials.cashFlow.length > 0,
+   ].filter(Boolean).length;
+   const p = nonEmptyFields / 5;
+   let computedConfidence = 0.05; // default for empty
+   if (p >= 0.8) {
+     computedConfidence = 0.9;
+   } else if (p >= 0.5) {
+     computedConfidence = 0.65;
+   } else if (p > 0) {
+     computedConfidence = 0.3;
+   }
+   // Override the LLM's confidence score with our data-driven one
+   collected.confidenceScore = {
+     score: computedConfidence,
+     reasoning: `Based on data completeness: ${Math.round(p * 100)}% of core financial fields (revenue, net income, assets, liabilities, cash flow) have at least one data point.`,
+   };
 
-    if (!done) {
-      return parseCollectedReport(collected, companyName);
-    }
+   onProgress?.({ type: "step", id: "generate-report", label: "Generating evidence-backed report", status: "completed" });
 
-    return parseCollectedReport(collected, companyName);
+   if (!done) {
+     return parseCollectedReport(collected, companyName);
+   }
+
+   return parseCollectedReport(collected, companyName);
   }
 }
 
