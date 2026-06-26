@@ -12,20 +12,10 @@ import { AgentActivity } from "@/features/agent-activity";
 import { ReportViewer } from "@/features/report-viewer";
 import { AgentAvatar } from "@/features/layout";
 
-const INITIAL_STEPS: ActivityStep[] = [
-  { id: "planning", label: "Planning analysis", status: "pending" },
-  { id: "search", label: "Searching SEC", status: "pending" },
-  { id: "download", label: "Downloading filing", status: "pending" },
-  { id: "financials", label: "Reading financial statements", status: "pending" },
-  { id: "risks", label: "Analyzing risks", status: "pending" },
-  { id: "ratios", label: "Calculating ratios", status: "pending" },
-  { id: "report", label: "Generating report", status: "pending" },
-];
-
 export function HeroSection() {
   const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [steps, setSteps] = useState<ActivityStep[]>(INITIAL_STEPS);
+  const [steps, setSteps] = useState<ActivityStep[]>([]);
   const [report, setReport] = useState<AgentReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [streamingText, setStreamingText] = useState("");
@@ -39,7 +29,7 @@ export function HeroSection() {
     setError(null);
     setStreamingText("");
     setReportVisible(false);
-    setSteps(INITIAL_STEPS.map((s) => ({ ...s, status: "pending" as const })));
+    setSteps([]);
     setLoading(true);
 
     toast.promise(
@@ -77,9 +67,15 @@ export function HeroSection() {
           for (const line of lines) {
             if (!line.trim()) continue;
             try {
-              const data = JSON.parse(line) as AgentEvent | { type: "report"; report: AgentReport } | { type: "error"; error: string };
+              const data = JSON.parse(line);
 
-              if (data.type === "step") {
+              if (data.type === "plan") {
+                // Replace steps with the plan (all pending)
+                const planSteps = (data.steps as { id: string; label: string }[]).map(
+                  (s) => ({ id: s.id, label: s.label, status: "pending" as const }),
+                );
+                setSteps(planSteps);
+              } else if (data.type === "step") {
                 const ev = data as Extract<AgentEvent, { type: "step" }>;
                 setSteps((prev) =>
                   prev.map((s) =>
@@ -92,7 +88,7 @@ export function HeroSection() {
                 const ev = data as Extract<AgentEvent, { type: "text-delta" }>;
                 setStreamingText((prev) => prev + ev.text);
               } else if (data.type === "report") {
-                finalReport = data.report;
+                finalReport = data.report as AgentReport;
               } else if (data.type === "error") {
                 throw new Error(data.error);
               }
@@ -106,7 +102,7 @@ export function HeroSection() {
         return finalReport;
       })(),
       {
-        loading: `Analyzing ${ticker.toUpperCase()}...`,
+        loading: `Analysing ${ticker.toUpperCase()}...`,
         success: (report) => {
           setReport(report as AgentReport);
           setLoading(false);
@@ -155,7 +151,7 @@ export function HeroSection() {
               Analysing {selectedTicker}...
             </div>
           </div>
-          <AgentActivity steps={steps} title="Analysis Progress" />
+          {steps.length > 0 && <AgentActivity steps={steps} title="Analysis Progress" />}
         </div>
       )}
 

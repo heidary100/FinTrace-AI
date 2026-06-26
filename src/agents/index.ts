@@ -1,2 +1,2 @@
 export { AgentRuntime, type AgentTool, type AgentContext, type AgentReport } from "./framework";
-export { FinancialAgent, financialAgent, type ProgressEvent, type TextDeltaEvent, type AgentEvent } from "./financial-agent";
+export { FinancialAgent, financialAgent, type StepEvent, type PlanEvent, type TextDeltaEvent, type AgentEvent } from "./financial-agent";
