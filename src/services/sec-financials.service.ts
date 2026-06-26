@@ -10,16 +10,39 @@ const CONCEPT_MAP: Record<string, string[]> = {
     "RevenueFromContractWithCustomerExcludingAssessedTax",
     "SalesRevenueNet",
     "RevenueFromContractWithCustomer",
+    "TotalRevenues",
+    "OperatingRevenue",
+    "Revenue",
   ],
   grossProfit: ["GrossProfit"],
   operatingIncome: ["OperatingIncomeLoss"],
-  netIncome: ["NetIncomeLoss"],
-  assets: ["Assets"],
-  liabilities: ["Liabilities"],
-  equity: ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
-  operatingCashFlow: ["NetCashProvidedByOperatingActivities"],
-  investingCashFlow: ["NetCashUsedInInvestingActivities"],
-  financingCashFlow: ["NetCashProvidedByFinancingActivities"],
+  netIncome: [
+    "NetIncomeLoss",
+    "ProfitLoss",
+    "NetIncomeAvailableToCommonStockholders",
+    "NetIncomeFromContinuingOperations",
+  ],
+  assets: ["Assets", "TotalAssets"],
+  liabilities: ["Liabilities", "TotalLiabilities"],
+  equity: [
+    "StockholdersEquity",
+    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+    "EquityAttributableToParent",
+    "TotalEquity",
+  ],
+  operatingCashFlow: [
+    "NetCashProvidedByOperatingActivities",
+    "NetCashFromOperatingActivities",
+    "CashFlowsFromOperatingUsedInOperatingActivities",
+  ],
+  investingCashFlow: [
+    "NetCashUsedInInvestingActivities",
+    "NetCashFromInvestingActivities",
+  ],
+  financingCashFlow: [
+    "NetCashProvidedByFinancingActivities",
+    "NetCashFromFinancingActivities",
+  ],
 };
 
 interface RawFact {
@@ -45,19 +68,34 @@ function pickFacts(concepts: Record<string, RawConcept>, candidates: string[]): 
 }
 
 function filterAnnual(facts: RawFact[]): RawFact[] {
-  const seen = new Set<number>();
-  const result: RawFact[] = [];
-  const sorted = [...facts]
-    .filter((f) => f.fp === "FY" && f.fy != null && f.val != null)
-    .sort((a, b) => (b.fy ?? 0) - (a.fy ?? 0));
-
-  for (const f of sorted) {
-    if (!seen.has(f.fy!)) {
-      seen.add(f.fy!);
-      result.push(f);
-    }
+  const annual = facts.filter(
+    (f) => (f.fp === "FY" || f.fp === "YTD") && f.fy != null && f.val != null,
+  );
+  if (annual.length > 0) {
+    const seen = new Set<number>();
+    return annual
+      .sort((a, b) => (b.fy ?? 0) - (a.fy ?? 0))
+      .filter((f) => {
+        if (seen.has(f.fy!)) return false;
+        seen.add(f.fy!);
+        return true;
+      })
+      .sort((a, b) => (a.fy ?? 0) - (b.fy ?? 0));
   }
 
+  // Fallback: use latest quarterly values as approximate annual
+  const byYear = new Map<number, RawFact[]>();
+  for (const f of facts) {
+    if (f.fy == null || f.val == null) continue;
+    if (!byYear.has(f.fy)) byYear.set(f.fy, []);
+    byYear.get(f.fy)!.push(f);
+  }
+  const result: RawFact[] = [];
+  for (const [year, entries] of byYear) {
+    // pick the most recent filing in each year
+    entries.sort((a, b) => new Date(b.end).getTime() - new Date(a.end).getTime());
+    result.push(entries[0]);
+  }
   return result.sort((a, b) => (a.fy ?? 0) - (b.fy ?? 0));
 }
 
@@ -98,9 +136,24 @@ export async function extractFinancials(tickerOrCik: string): Promise<Normalized
     raw[key] = filterAnnual(pickFacts(usGaap, candidates));
   }
 
-  const periods = raw.revenue.length > 0
-    ? raw.revenue.map((f) => `FY${f.fy}`)
-    : (Object.values(raw).find((a) => a.length > 0)?.map((f) => `FY${f.fy}`) ?? []);
+  // Compute equity from assets - liabilities if not found
+  if (raw.equity.length === 0 && raw.assets.length > 0 && raw.liabilities.length > 0) {
+    const years = new Set(raw.assets.map((f) => f.fy));
+    for (const y of years) {
+      const a = raw.assets.find((f) => f.fy === y);
+      const l = raw.liabilities.find((f) => f.fy === y);
+      if (a && l) {
+        raw.equity.push({ end: a.end, val: a.val - l.val, fy: y, fp: "FY" });
+      }
+    }
+    raw.equity.sort((a, b) => (a.fy ?? 0) - (b.fy ?? 0));
+  }
+
+  // Determine periods from the metric with the most data
+  const allPeriodSets = Object.values(raw)
+    .filter((a) => a.length > 0)
+    .map((a) => a.map((f) => `FY${f.fy}`));
+  const periods = allPeriodSets.sort((a, b) => b.length - a.length)[0] ?? [];
 
   const extract = (arr: RawFact[], periodsCount: number): number[] => {
     if (arr.length === 0) return [];

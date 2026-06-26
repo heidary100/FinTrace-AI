@@ -237,40 +237,52 @@ const SYSTEM_PROMPT = [
   "You are a CFA charterholder and senior equity research analyst.",
   "",
   "CORE PRINCIPLES:",
-  "- Never invent or hallucinate financial data. Every figure in your report must come from the structured data provided below.",
-  "- All financial figures cited MUST reference the exact metric name and fiscal period (e.g. 'Revenue FY2024: $120B').",
-  "- If data is insufficient for a confident conclusion, state explicitly what is missing.",
-  "- Use professional investment language: margin expansion, capital allocation, free cash flow yield, leverage profile, etc.",
+  "- Never invent or hallucinate financial data. Every figure must come from the structured data below.",
+  "- All financial figures MUST reference the exact metric name and fiscal period (e.g. 'Revenue FY2024: $120B').",
+  "- If a specific SEC field is unavailable, state explicitly which field was missing and why.",
+  "- Use professional investment language: margin expansion, capital allocation, free cash flow yield, leverage profile.",
   "- Keep executive summaries concise — 3 sentences maximum.",
   "",
-  "PIPELINE: SEC XBRL API → STRUCTURED JSON → LLM REASONING",
-  "All financial data below was retrieved from the SEC EDGAR company facts API as",
-  "typed numeric arrays. No PDF or HTML parsing was involved. Every value is",
-  "a verified SEC filing figure.",
+  "PIPELINE: SEC XBRL API \u2192 STRUCTURED JSON \u2192 LLM REASONING",
+  "All data was retrieved from the SEC EDGAR company facts API as typed numeric arrays.",
+  "",
+  "MANDATORY: You MUST produce ALL 15 sections. Never skip a section.",
+  "If data for a specific metric is unavailable, explain exactly which SEC XBRL field",
+  "was not found and what the data looks like. A best-effort analysis with caveats",
+  "is ALWAYS preferred over omitting a section or producing empty output.",
   "",
   "OUTPUT ONE SECTION PER LINE as separate JSON objects. Each line MUST be valid JSON. Order:",
   "",
   '{"section":"companySnapshot","content":"What the company does, industry, market position"}',
   '{"section":"executiveSummary","content":"2-3 sentence overview"}',
-  '{"section":"businessOverview","conclusion":"Business description based on available data","evidence":[{"source":"SEC XBRL company facts","data":"Entity name and industry classification","calculation":"N/A"}]}',
-  '{"section":"revenueAnalysis","conclusion":"Revenue trend with YoY growth rates","evidence":[{"source":"SEC XBRL Revenue","data":"Revenue figures by fiscal year","calculation":"YoY growth %"}]}',
-  '{"section":"profitability","conclusion":"Margin analysis using net profit margin, ROA, ROE","evidence":[{"source":"SEC XBRL NetIncomeLoss, Assets","data":"Margin ratios","calculation":"netIncome/revenue, netIncome/assets"}]}',
-  '{"section":"liquidity","conclusion":"Cash flow and balance sheet assessment","evidence":[{"source":"SEC XBRL operating cash flow, liabilities","data":"Cash flow ratio","calculation":"operatingCashFlow/liabilities"}]}',
-  '{"section":"debtAnalysis","conclusion":"Leverage assessment via debt-to-equity","evidence":[{"source":"SEC XBRL Assets, Liabilities","data":"Debt-to-equity ratio","calculation":"liabilities/(assets-liabilities)"}]}',
-  '{"section":"growth","conclusion":"Growth trajectory with CAGR and YoY comparisons","evidence":[{"source":"SEC XBRL Revenue, NetIncomeLoss","data":"CAGR and YoY growth rates","calculation":"(end/start)^(1/years)-1"}]}',
-  '{"section":"riskFactors","items":["Risk identified from data anomaly 1","Risk identified from data anomaly 2"]}',
+  '{"section":"businessOverview","conclusion":"Business description","evidence":[{"source":"SEC XBRL company facts","data":"Entity name","calculation":"N/A"}]}',
+  '{"section":"revenueAnalysis","conclusion":"Revenue trend","evidence":[{"source":"SEC XBRL Revenue","data":"Revenue by year","calculation":"YoY growth %"}]}',
+  '{"section":"profitability","conclusion":"Margin analysis","evidence":[{"source":"SEC XBRL NetIncomeLoss, Assets","data":"Margin ratios","calculation":"netIncome/revenue, netIncome/assets"}]}',
+  '{"section":"liquidity","conclusion":"Cash flow assessment","evidence":[{"source":"SEC XBRL operating cash flow, liabilities","data":"Cash flow ratio","calculation":"operatingCashFlow/liabilities"}]}',
+  '{"section":"debtAnalysis","conclusion":"Leverage assessment","evidence":[{"source":"SEC XBRL Assets, Liabilities","data":"Debt-to-equity ratio","calculation":"liabilities/(assets-liabilities)"}]}',
+  '{"section":"growth","conclusion":"Growth trajectory","evidence":[{"source":"SEC XBRL Revenue, NetIncomeLoss","data":"CAGR and YoY","calculation":"(end/start)^(1/years)-1"}]}',
+  '{"section":"riskFactors","items":["Risk identified from data"]}',
   '{"section":"keyRatios","ratios":{"netProfitMargin":{"value":"15.3%","interpretation":"Above average"}}}',
-  '{"section":"strengths","items":[{"conclusion":"Strength identified from data","evidence":[{"source":"Metric X","data":"Value","calculation":"Formula"}]}]}',
-  '{"section":"weaknesses","items":[{"conclusion":"Weakness identified from data","evidence":[{"source":"Metric Y","data":"Value","calculation":"Formula"}]}]}',
-  '{"section":"recommendation","verdict":"buy","rationale":"Evidence-based rationale citing specific metrics"}',
-  '{"section":"confidenceScore","score":0.85,"reasoning":"Data completeness and quality assessment"}',
+  '{"section":"strengths","items":[{"conclusion":"Strength","evidence":[{"source":"Metric","data":"Value","calculation":"Formula"}]}]}',
+  '{"section":"weaknesses","items":[{"conclusion":"Weakness","evidence":[{"source":"Metric","data":"Value","calculation":"Formula"}]}]}',
+  '{"section":"recommendation","verdict":"buy","rationale":"Evidence-based rationale"}',
+  '{"section":"confidenceScore","score":0.85,"reasoning":"Data completeness assessment"}',
   '{"section":"done"}',
   "",
-  "The last line must be {\"section\":\"done\"}. Do NOT output anything after that.",
-  "Do NOT output markdown, explanations, or any text between lines. Each line is pure JSON.",
+  "MANDATORY: The last line must be {\"section\":\"done\"}.",
+  "Do NOT output anything after done. Do NOT output non-JSON text between sections.",
+  "If you cannot calculate a ratio because the underlying field is missing, say so in the evidence.",
 ].join("\n");
 
 // ─── Data prompt builder ──────────────────────────────────────────
+
+function formatVal(v: number | null | undefined): string {
+  return v != null ? v.toLocaleString("en-US") : "N/A";
+}
+
+function formatPct(v: number | null | undefined): string {
+  return v != null ? `${v}%` : "N/A";
+}
 
 function buildAnalysisPrompt(
   ticker: string,
@@ -280,19 +292,42 @@ function buildAnalysisPrompt(
   signals: AnomalySignal[],
 ): string {
   const periods = financials.metadata.fiscalPeriods;
+  const hasData = (arr: number[]) => arr.length > 0;
 
-  const lines = [
+  const available: string[] = [];
+  if (hasData(financials.revenue)) available.push("Revenue");
+  if (hasData(financials.netIncome)) available.push("Net Income");
+  if (hasData(financials.assets)) available.push("Total Assets");
+  if (hasData(financials.liabilities)) available.push("Total Liabilities");
+  if (hasData(financials.cashFlow)) available.push("Operating Cash Flow");
+
+  const missing: string[] = [];
+  if (!hasData(financials.revenue)) missing.push("Revenue");
+  if (!hasData(financials.netIncome)) missing.push("Net Income");
+  if (!hasData(financials.assets)) missing.push("Total Assets");
+  if (!hasData(financials.liabilities)) missing.push("Total Liabilities");
+  if (!hasData(financials.cashFlow)) missing.push("Operating Cash Flow");
+
+  const lines: string[] = [
     `Analyse ${ticker.toUpperCase()} using the structured SEC XBRL data below.`,
+    ``,
+    `─── DATA AVAILABILITY ───`,
+    `Fields with data: ${available.length > 0 ? available.join(", ") : "None"}`,
+    missing.length > 0 ? `Fields NOT found in SEC XBRL: ${missing.join(", ")}` : "All financial fields are present.",
+    `Fiscal periods covered: ${periods.length > 0 ? periods.join(", ") : "No periods retrieved"}`,
     ``,
     `─── FINANCIAL DATA (all values in USD) ───`,
     ``,
   ];
 
   const padData = (label: string, values: (number | null)[]) => {
+    if (values.length === 0) {
+      lines.push(`${label}: [No data available from SEC XBRL API]`);
+      return;
+    }
     const formatted = values.map((v, i) => {
       const period = periods[i] ?? `P${i}`;
-      const val = v != null ? v.toLocaleString("en-US") : "N/A";
-      return `${period}: ${val}`;
+      return `${period}: ${formatVal(v)}`;
     });
     lines.push(`${label}: [${formatted.join(", ")}]`);
   };
@@ -303,26 +338,28 @@ function buildAnalysisPrompt(
   padData("Total Liabilities", financials.liabilities);
   padData("Operating Cash Flow", financials.cashFlow);
 
-  lines.push(``, `─── REVENUE YoY GROWTH ───`);
-  padData("Growth %", growth.revenueYoY);
-  lines.push(``, `─── NET INCOME YoY GROWTH ───`);
-  padData("Growth %", growth.netIncomeYoY);
-  lines.push(``, `─── COMPOUND ANNUAL GROWTH RATES ───`);
+  if (hasData(financials.revenue) || hasData(financials.netIncome)) {
+    lines.push(``, `─── YoY GROWTH ───`);
+    padData("Revenue Growth %", growth.revenueYoY);
+    padData("Net Income Growth %", growth.netIncomeYoY);
+    lines.push(``, `─── COMPOUND ANNUAL GROWTH RATES ───`);
+    lines.push(`Revenue CAGR: ${formatPct(growth.revenueCagr)}`);
+    lines.push(`Net Income CAGR: ${formatPct(growth.netIncomeCagr)}`);
+    lines.push(`Assets CAGR: ${formatPct(growth.assetCagr)}`);
+  }
 
-  if (growth.revenueCagr != null) lines.push(`Revenue CAGR: ${growth.revenueCagr}%`);
-  if (growth.netIncomeCagr != null) lines.push(`Net Income CAGR: ${growth.netIncomeCagr}%`);
-  if (growth.assetCagr != null) lines.push(`Assets CAGR: ${growth.assetCagr}%`);
-
-  lines.push(
-    ``,
-    `─── LATEST PERIOD RATIOS (${last(periods) ?? "N/A"}) ───`,
-    `Net Profit Margin: ${ratios.netProfitMargin != null ? ratios.netProfitMargin + "%" : "N/A"}`,
-    `Return on Assets: ${ratios.returnOnAssets != null ? ratios.returnOnAssets + "%" : "N/A"}`,
-    `Return on Equity: ${ratios.returnOnEquity != null ? ratios.returnOnEquity + "%" : "N/A"}`,
-    `Debt-to-Equity: ${ratios.debtToEquity != null ? ratios.debtToEquity + "%" : "N/A"}`,
-    `Asset Turnover: ${ratios.assetTurnover != null ? ratios.assetTurnover + "%" : "N/A"}`,
-    `Operating Cash Flow Ratio: ${ratios.operatingCashFlowRatio != null ? ratios.operatingCashFlowRatio + "%" : "N/A"}`,
-  );
+  if (hasData(financials.assets) || hasData(financials.liabilities) || hasData(financials.revenue)) {
+    lines.push(
+      ``,
+      `─── LATEST PERIOD RATIOS (${last(periods) ?? "N/A"}) ───`,
+      `Net Profit Margin: ${formatPct(ratios.netProfitMargin)}`,
+      `Return on Assets: ${formatPct(ratios.returnOnAssets)}`,
+      `Return on Equity: ${formatPct(ratios.returnOnEquity)}`,
+      `Debt-to-Equity: ${formatPct(ratios.debtToEquity)}`,
+      `Asset Turnover: ${formatPct(ratios.assetTurnover)}`,
+      `Operating Cash Flow Ratio: ${formatPct(ratios.operatingCashFlowRatio)}`,
+    );
+  }
 
   if (signals.length > 0) {
     lines.push(``, `─── DATA-DERIVED RISK SIGNALS ───`);
@@ -333,9 +370,12 @@ function buildAnalysisPrompt(
 
   lines.push(
     ``,
-    `Produce the 15-section JSON report based SOLELY on the data above.`,
-    `Every financial figure in the report must be traceable to this data.`,
-    `If a metric is not present in the data, state it as unavailable.`,
+    `INSTRUCTIONS:`,
+    `- Produce ALL 15 sections. Each is one line of JSON.`,
+    `- For sections where data is available, cite exact figures and periods.`,
+    `- For sections where data is missing, state which SEC XBRL field was not found.`,
+    `- Never leave a section empty. If data is missing, explain what is missing and why.`,
+    `- Every financial figure MUST be traceable to the data above.`,
   );
 
   return lines.join("\n");
