@@ -1,14 +1,21 @@
 "use client";
 
-import ReactMarkdown from "react-markdown";
 import {
+  Building2,
+  FileText,
   TrendingUp,
-  Shield,
-  Zap,
+  DollarSign,
+  Droplets,
+  Scale,
+  TrendingDown,
+  Activity,
   AlertTriangle,
-  BarChart3,
-  FileWarning,
+  Zap,
+  Frown,
   Lightbulb,
+  Target,
+  Gauge,
+  Library,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -17,60 +24,125 @@ import {
   CardTitle,
   CardContent,
 } from "@/components/ui/card";
-import type { AgentReport } from "@/agents/framework";
+import type { AgentReport, Insight, Evidence } from "@/agents/framework";
 
-interface ReportViewerProps {
-  ticker: string;
-  report: AgentReport;
+const recConfig: Record<string, { label: string; classes: string }> = {
+  buy: { label: "BUY", classes: "bg-emerald-500/15 text-emerald-400 ring-emerald-500/30" },
+  hold: { label: "HOLD", classes: "bg-amber-500/15 text-amber-400 ring-amber-500/30" },
+  sell: { label: "SELL", classes: "bg-red-500/15 text-red-400 ring-red-500/30" },
+};
+
+const scoreColor = (score: number) => {
+  if (score >= 0.7) return "text-emerald-400";
+  if (score >= 0.4) return "text-amber-400";
+  return "text-red-400";
+};
+
+function EvidenceList({ evidence }: { evidence: Evidence[] }) {
+  if (!evidence?.length) return null;
+  return (
+    <div className="mt-3 space-y-2 border-t border-border/50 pt-3">
+      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Evidence</span>
+      {evidence.map((e, i) => (
+        <div key={i} className="text-xs space-y-1 rounded-md bg-muted/50 p-3">
+          <div className="flex gap-1.5">
+            <span className="font-semibold shrink-0 text-muted-foreground">Source:</span>
+            <span>{e.source}</span>
+          </div>
+          <div className="flex gap-1.5">
+            <span className="font-semibold shrink-0 text-muted-foreground">Data:</span>
+            <span className="font-mono">{e.data}</span>
+          </div>
+          <div className="flex gap-1.5">
+            <span className="font-semibold shrink-0 text-muted-foreground">Calculation:</span>
+            <span className="font-mono">{e.calculation}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
-const healthConfig: Record<
-  AgentReport["financialHealth"],
-  { label: string; color: string; bar: string }
-> = {
-  strong: { label: "Strong", color: "text-emerald-400", bar: "bg-emerald-500" },
-  moderate: {
-    label: "Moderate",
-    color: "text-amber-400",
-    bar: "bg-amber-500",
-  },
-  weak: { label: "Weak", color: "text-red-400", bar: "bg-red-500" },
-  unknown: {
-    label: "Unknown",
-    color: "text-muted-foreground",
-    bar: "bg-muted-foreground/40",
-  },
-};
+function InsightCard({
+  icon: Icon,
+  title,
+  insight,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  insight: Insight;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Icon className="size-4 text-muted-foreground" />
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm leading-relaxed">{insight.conclusion}</p>
+        <EvidenceList evidence={insight.evidence} />
+      </CardContent>
+    </Card>
+  );
+}
 
-const recConfig: Record<
-  AgentReport["recommendation"],
-  { label: string; classes: string }
-> = {
-  buy: { label: "BUY", classes: "bg-emerald-500/15 text-emerald-400 ring-emerald-500/30" },
-  hold: {
-    label: "HOLD",
-    classes: "bg-amber-500/15 text-amber-400 ring-amber-500/30",
-  },
-  sell: { label: "SELL", classes: "bg-red-500/15 text-red-400 ring-red-500/30" },
-  neutral: {
-    label: "NEUTRAL",
-    classes: "bg-muted text-muted-foreground ring-border",
-  },
-  unknown: {
-    label: "—",
-    classes: "bg-muted text-muted-foreground ring-border",
-  },
-};
+function RatioRow({ label, value, interp }: { label: string; value: string; interp: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-2 border-b border-border/50 last:border-0">
+      <span className="text-sm font-medium">{label}</span>
+      <div className="text-right">
+        <span className="text-sm font-mono font-semibold">{value}</span>
+        <span className="block text-xs text-muted-foreground">{interp}</span>
+      </div>
+    </div>
+  );
+}
 
-const md = (text: string) => (
-  <div className="text-sm leading-relaxed space-y-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_strong]:font-semibold [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs [&_a]:text-primary [&_a]:underline">
-    <ReactMarkdown>{text}</ReactMarkdown>
-  </div>
-);
+function StrengthWeaknessList({
+  items,
+  variant,
+}: {
+  items: Insight[];
+  variant: "strength" | "weakness";
+}) {
+  const colors = variant === "strength"
+    ? { dot: "bg-emerald-500", border: "border-emerald-500/20" }
+    : { dot: "bg-red-500", border: "border-red-500/20" };
 
-export function ReportViewer({ ticker, report }: ReportViewerProps) {
-  const health = healthConfig[report.financialHealth];
-  const rec = recConfig[report.recommendation];
+  if (!items.length) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <p className="text-sm text-muted-foreground italic">
+            No {variant}s were identified from the available data.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {items.map((item, i) => (
+        <div key={i} className={cn("rounded-lg border p-4", colors.border)}>
+          <div className="flex items-start gap-2">
+            <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", colors.dot)} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm">{item.conclusion}</p>
+              <EvidenceList evidence={item.evidence} />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ReportViewer({ ticker, report }: { ticker: string; report: AgentReport }) {
+  const rec = recConfig[report.recommendation.verdict] ?? recConfig.hold;
+  const confidenceScore = report.confidenceScore.score;
 
   return (
     <div className="space-y-6">
@@ -80,166 +152,251 @@ export function ReportViewer({ ticker, report }: ReportViewerProps) {
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
               <CardTitle className="text-xl">
-                {ticker.toUpperCase()} — Financial Analysis Report
+                {report.ticker ?? ticker.toUpperCase()} — Financial Analysis Report
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-1">
                 {report.company}
+                {report.filingDate !== "Unknown" && (
+                  <span className="ml-3">· Filing date: {report.filingDate}</span>
+                )}
               </p>
             </div>
             <div className="flex items-center gap-3">
               <span className={cn("text-xs font-semibold tracking-widest uppercase rounded-full px-3 py-1 ring-1", rec.classes)}>
                 {rec.label}
               </span>
-              <span className={cn("text-xs font-semibold uppercase", health.color)}>
-                {health.label}
-              </span>
+              <div className={cn("text-sm font-semibold", scoreColor(confidenceScore))}>
+                {Math.round(confidenceScore * 100)}% confidence
+              </div>
             </div>
           </div>
         </CardHeader>
       </Card>
 
+      {/* Company Snapshot + Executive Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Executive Summary */}
-        <SectionCard icon={TrendingUp} title="Executive Summary" fullWidth>
-          {md(report.summary)}
-        </SectionCard>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="size-4 text-muted-foreground" />
+              Company Snapshot
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm leading-relaxed">{report.companySnapshot}</p>
+          </CardContent>
+        </Card>
 
-        {/* Financial Health Score */}
-        <SectionCard icon={Shield} title="Financial Health Score">
-          <div className="space-y-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="size-4 text-muted-foreground" />
+              Executive Summary
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm leading-relaxed">{report.executiveSummary}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Analysis Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <InsightCard icon={TrendingUp} title="Revenue Analysis" insight={report.revenueAnalysis} />
+        <InsightCard icon={DollarSign} title="Profitability" insight={report.profitability} />
+        <InsightCard icon={Droplets} title="Liquidity" insight={report.liquidity} />
+        <InsightCard icon={Scale} title="Debt Analysis" insight={report.debtAnalysis} />
+        <InsightCard icon={TrendingDown} title="Growth" insight={report.growth} />
+
+        {/* Business Overview — full width */}
+        <div className="lg:col-span-2">
+          <InsightCard icon={Activity} title="Business Overview" insight={report.businessOverview} />
+        </div>
+      </div>
+
+      {/* Risk Factors */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <AlertTriangle className="size-4 text-muted-foreground" />
+            Risk Factors
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {report.riskFactors.length > 0 ? (
+            <ul className="space-y-1.5">
+              {report.riskFactors.map((r, i) => (
+                <li key={i} className="flex items-start gap-2 text-sm">
+                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-500" />
+                  <span>{r}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground italic">No risk factors were identified.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Key Ratios */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Gauge className="size-4 text-muted-foreground" />
+            Key Financial Ratios
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {Object.keys(report.keyRatios).length > 0 ? (
+            <div>
+              {Object.entries(report.keyRatios).map(([key, ratio]) => (
+                <RatioRow key={key} label={key} value={ratio.value} interp={ratio.interpretation} />
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground italic">
+              No ratio data was extracted from the filing. This may be because the financial statements section did not contain numeric values in a parseable format.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Strengths + Weaknesses */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Zap className="size-4 text-muted-foreground" />
+              Strengths
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <StrengthWeaknessList items={report.strengths} variant="strength" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Frown className="size-4 text-muted-foreground" />
+              Weaknesses
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <StrengthWeaknessList items={report.weaknesses} variant="weakness" />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Recommendation + Confidence */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Lightbulb className="size-4 text-muted-foreground" />
+              Recommendation
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className={cn("h-3 flex-1 rounded-full bg-muted overflow-hidden")}>
-                <div
-                  className={cn("h-full rounded-full transition-all", health.bar)}
-                  style={{
-                    width:
-                      report.financialHealth === "strong"
-                        ? "85%"
-                        : report.financialHealth === "moderate"
-                          ? "55%"
-                          : "25%",
-                  }}
-                />
-              </div>
-              <span className={cn("text-sm font-semibold", health.color)}>
-                {health.label}
+              <span className={cn("text-sm font-bold tracking-widest uppercase rounded-md px-3 py-1.5 ring-1", rec.classes)}>
+                {rec.label}
               </span>
             </div>
-          </div>
-        </SectionCard>
+            <p className="text-sm leading-relaxed">{report.recommendation.rationale}</p>
+          </CardContent>
+        </Card>
 
-        {/* Strengths */}
-        <SectionCard icon={Zap} title="Strengths">
-          <ul className="space-y-1.5">
-            {report.strengths.map((s, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm">
-                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-emerald-500" />
-                <span>{s}</span>
-              </li>
-            ))}
-            {report.strengths.length === 0 && (
-              <p className="text-sm text-muted-foreground italic">
-                No strengths identified
-              </p>
-            )}
-          </ul>
-        </SectionCard>
-
-        {/* Weaknesses */}
-        <SectionCard icon={AlertTriangle} title="Weaknesses">
-          <ul className="space-y-1.5">
-            {report.weaknesses.map((w, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm">
-                <span className="mt-1 size-1.5 shrink-0 rounded-full bg-red-500" />
-                <span>{w}</span>
-              </li>
-            ))}
-            {report.weaknesses.length === 0 && (
-              <p className="text-sm text-muted-foreground italic">
-                No weaknesses identified
-              </p>
-            )}
-          </ul>
-        </SectionCard>
-
-        {/* Risk Factors */}
-        <SectionCard icon={FileWarning} title="Risk Factors" fullWidth>
-          <ul className="space-y-1.5">
-            {report.risks.map((r, i) => (
-              <li key={i} className="flex items-start gap-2 text-sm">
-                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-500" />
-                <span>{r}</span>
-              </li>
-            ))}
-            {report.risks.length === 0 && (
-              <p className="text-sm text-muted-foreground italic">
-                No risk factors identified
-              </p>
-            )}
-          </ul>
-        </SectionCard>
-
-        {/* Recommendation + Confidence */}
-        <SectionCard icon={Lightbulb} title="Recommendation">
-          <div className="space-y-4">
-            <span
-              className={cn(
-                "inline-block text-sm font-bold tracking-widest uppercase rounded-md px-3 py-1.5 ring-1",
-                rec.classes,
-              )}
-            >
-              {rec.label}
-            </span>
-
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Target className="size-4 text-muted-foreground" />
+              Confidence Score
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Confidence</span>
-                <span className="font-semibold tabular-nums">
-                  {Math.round(report.confidence * 100)}%
+                <span className={cn("font-semibold tabular-nums", scoreColor(confidenceScore))}>
+                  {Math.round(confidenceScore * 100)}%
                 </span>
               </div>
               <div className="h-2 rounded-full bg-muted overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-primary transition-all"
-                  style={{ width: `${report.confidence * 100}%` }}
+                  className={cn(
+                    "h-full rounded-full transition-all",
+                    confidenceScore >= 0.7 ? "bg-emerald-500" : confidenceScore >= 0.4 ? "bg-amber-500" : "bg-red-500",
+                  )}
+                  style={{ width: `${confidenceScore * 100}%` }}
                 />
               </div>
             </div>
-          </div>
-        </SectionCard>
-
-        {/* Financial Ratios placeholder — populated from enriched data */}
-        <SectionCard icon={BarChart3} title="Financial Ratios">
-          <p className="text-sm text-muted-foreground italic">
-            Ratio details will appear when enriched financial data is provided.
-          </p>
-        </SectionCard>
+            <p className="text-sm leading-relaxed">{report.confidenceScore.reasoning}</p>
+          </CardContent>
+        </Card>
       </div>
-    </div>
-  );
-}
 
-function SectionCard({
-  icon: Icon,
-  title,
-  children,
-  fullWidth,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  children: React.ReactNode;
-  fullWidth?: boolean;
-}) {
-  return (
-    <div className={fullWidth ? "lg:col-span-2" : undefined}>
+      {/* Evidence Library */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Icon className="size-4 text-muted-foreground" />
-            {title}
+            <Library className="size-4 text-muted-foreground" />
+            Evidence Summary
           </CardTitle>
         </CardHeader>
-        <CardContent>{children}</CardContent>
+        <CardContent>
+          {(() => {
+            const allInsights: [string, Insight][] = [
+              ["Business Overview", report.businessOverview],
+              ["Revenue Analysis", report.revenueAnalysis],
+              ["Profitability", report.profitability],
+              ["Liquidity", report.liquidity],
+              ["Debt Analysis", report.debtAnalysis],
+              ["Growth", report.growth],
+              ...report.strengths.map((s, i) => [`Strength ${i + 1}`, s] as [string, Insight]),
+              ...report.weaknesses.map((w, i) => [`Weakness ${i + 1}`, w] as [string, Insight]),
+            ];
+
+            const withEvidence = allInsights.filter(([, i]) => i.evidence?.length > 0);
+            const missingEvidence = allInsights.filter(([, i]) => !i.evidence?.length);
+
+            return (
+              <div className="space-y-6">
+                {withEvidence.length > 0 && (
+                  <div>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Sections with evidence ({withEvidence.length})
+                    </span>
+                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {withEvidence.map(([label, insight]) => (
+                        <div key={label} className="rounded-md bg-muted/50 p-3 text-xs space-y-1.5">
+                          <span className="font-semibold">{label}</span>
+                          <EvidenceList evidence={insight.evidence} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {missingEvidence.length > 0 && (
+                  <div>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Sections without evidence ({missingEvidence.length})
+                    </span>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {missingEvidence.map(([label]) => (
+                        <span key={label} className="rounded-md bg-muted/30 px-2 py-1 text-xs text-muted-foreground">
+                          {label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </CardContent>
       </Card>
     </div>
   );

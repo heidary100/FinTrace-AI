@@ -18,15 +18,48 @@ export interface AgentContext {
   errors: Map<string, string>;
 }
 
+export interface Evidence {
+  source: string;
+  data: string;
+  calculation: string;
+}
+
+export interface Insight {
+  conclusion: string;
+  evidence: Evidence[];
+}
+
 export interface AgentReport {
   company: string;
-  summary: string;
-  strengths: string[];
-  weaknesses: string[];
-  financialHealth: "strong" | "moderate" | "weak" | "unknown";
-  risks: string[];
-  recommendation: "buy" | "hold" | "sell" | "neutral" | "unknown";
-  confidence: number;
+  ticker: string;
+  filingDate: string;
+
+  companySnapshot: string;
+  executiveSummary: string;
+
+  businessOverview: Insight;
+  revenueAnalysis: Insight;
+  profitability: Insight;
+  liquidity: Insight;
+  debtAnalysis: Insight;
+  growth: Insight;
+
+  riskFactors: string[];
+
+  keyRatios: Record<string, { value: string; interpretation: string }>;
+
+  strengths: Insight[];
+  weaknesses: Insight[];
+
+  recommendation: {
+    verdict: "buy" | "hold" | "sell";
+    rationale: string;
+  };
+
+  confidenceScore: {
+    score: number;
+    reasoning: string;
+  };
 }
 
 export interface AgentConfig {
