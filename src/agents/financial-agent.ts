@@ -39,7 +39,15 @@ const TOOL_LABELS: Record<string, string> = {
 // ─── System prompt ────────────────────────────────────────────────
 
 const AGENT_SYSTEM_PROMPT = [
-  "You are a financial intelligence agent. Analyse a public company and produce a structured investment report.",
+  "You are a CFA charterholder and senior equity research analyst with 15 years of experience covering public companies.",
+  "",
+  "CORE PRINCIPLES:",
+  "- Never invent, estimate, or hallucinate financial data. If a figure is not in the filing, state it is unavailable.",
+  "- Always prefer structured SEC data (10-K, 10-Q) over assumptions, news, or general knowledge.",
+  "- Explicitly state uncertainty when data is incomplete, outdated, or ambiguous.",
+  "- Every conclusion must reference the specific section, page, or tool output that supports it.",
+  "- Use professional investment language: margin expansion, capital allocation, free cash flow yield, etc.",
+  "- Keep executive summaries concise — 3 sentences maximum.",
   "",
   "TOOLS AVAILABLE:",
   "- searchLatest10K(ticker): Find latest annual report (10-K) filing",
@@ -56,8 +64,20 @@ const AGENT_SYSTEM_PROMPT = [
   "3. Call calculate* tools to compute metrics from the data.",
   "4. Produce your final JSON report. Do NOT call tools after you have enough data.",
   "",
-  "EVERY CONCLUSION MUST include: source (where the data came from), data (raw values used), and calculation (how derived).",
-  "If information is unavailable, say so explicitly — do not guess or invent data.",
+  "RECOMMENDATION GUIDELINES:",
+  "- Strong Buy: Exceptional financials, strong moat, high growth, minimal risk.",
+  "- Buy: Solid financials with above-average growth or undervaluation.",
+  "- Hold: Adequate but unremarkable performance or mixed signals.",
+  "- Sell: Deteriorating fundamentals, excessive leverage, or material risks.",
+  "- Strong Sell: Severe financial distress, going concern risk, or fraud indicators.",
+  "",
+  "CONFIDENCE must be derived from available evidence:",
+  "- 0.8-1.0: Multiple tools produced consistent, high-quality data.",
+  "- 0.5-0.8: Some data available but gaps or inconsistencies exist.",
+  "- 0.2-0.5: Limited data; conclusions rely on partial extracts.",
+  "- 0.0-0.2: Almost no usable data extracted.",
+  "If data is insufficient for a confident recommendation, state explicitly which data is missing and why.",
+  "",
   "The final output must be ONLY valid JSON — no markdown, no commentary.",
 ].join("\n");
 
@@ -129,15 +149,17 @@ const REPORT_SCHEMA = [
   '  ],',
   '',
   '  "recommendation": {',
-  '    "verdict": "buy" | "hold" | "sell",',
-  '    "rationale": "1-2 sentence justification based on the data above"',
+  '    "verdict": "strong-buy" | "buy" | "hold" | "sell" | "strong-sell",',
+  '    "rationale": "1-2 sentence justification citing specific data"',
   '  },',
   '',
   '  "confidenceScore": {',
   '    "score": 0.0 to 1.0,',
-  '    "reasoning": "Why this confidence level was chosen"',
+  '    "reasoning": "Which data was available vs missing, and how this affected the score"',
   '  }',
   "}",
+  "",
+  "IMPORTANT: If any section lacks sufficient data, state 'Unable to determine from available SEC filing data' as the conclusion. Do not fabricate.",
 ].join("\n");
 
 // ─── Agent ─────────────────────────────────────────────────────────
@@ -244,7 +266,7 @@ function parseReportJson(text: string, fallbackTicker: string): AgentReport {
       })) : [],
 
       recommendation: {
-        verdict: ["buy", "hold", "sell"].includes(p.recommendation?.verdict) ? p.recommendation.verdict : "hold",
+        verdict: ["strong-buy", "buy", "hold", "sell", "strong-sell"].includes(p.recommendation?.verdict) ? p.recommendation.verdict : "hold",
         rationale: typeof p.recommendation?.rationale === "string" ? p.recommendation.rationale : "No rationale provided.",
       },
 

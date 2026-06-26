@@ -27,9 +27,11 @@ import {
 import type { AgentReport, Insight, Evidence } from "@/agents/framework";
 
 const recConfig: Record<string, { label: string; classes: string }> = {
+  "strong-buy": { label: "STRONG BUY", classes: "bg-emerald-500/20 text-emerald-300 ring-emerald-500/40" },
   buy: { label: "BUY", classes: "bg-emerald-500/15 text-emerald-400 ring-emerald-500/30" },
   hold: { label: "HOLD", classes: "bg-amber-500/15 text-amber-400 ring-amber-500/30" },
   sell: { label: "SELL", classes: "bg-red-500/15 text-red-400 ring-red-500/30" },
+  "strong-sell": { label: "STRONG SELL", classes: "bg-red-500/20 text-red-300 ring-red-500/40" },
 };
 
 const scoreColor = (score: number) => {

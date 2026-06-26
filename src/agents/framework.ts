@@ -52,7 +52,7 @@ export interface AgentReport {
   weaknesses: Insight[];
 
   recommendation: {
-    verdict: "buy" | "hold" | "sell";
+    verdict: "strong-buy" | "buy" | "hold" | "sell" | "strong-sell";
     rationale: string;
   };
 
