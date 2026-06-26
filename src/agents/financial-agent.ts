@@ -41,6 +41,39 @@ const FINAL_REPORT_SCHEMA = [
   "}",
 ].join("\n");
 
+export interface ProgressEvent {
+  type: "step";
+  id: string;
+  label: string;
+  status: "in-progress" | "completed" | "error";
+  details?: string;
+}
+
+export interface AnalyzeOptions {
+  onProgress?: (event: ProgressEvent) => void;
+}
+
+const STEPS = [
+  { id: "planning", label: "Planning analysis" },
+  { id: "search", label: "Searching SEC" },
+  { id: "download", label: "Downloading filing" },
+  { id: "financials", label: "Reading financial statements" },
+  { id: "risks", label: "Analyzing risks" },
+  { id: "ratios", label: "Calculating ratios" },
+  { id: "report", label: "Generating report" },
+] as const;
+
+function emit(
+  onProgress: ProgressEvent["status"] extends never ? never : ((e: ProgressEvent) => void) | undefined,
+  id: string,
+  status: ProgressEvent["status"],
+  details?: string,
+) {
+  const step = STEPS.find((s) => s.id === id);
+  if (!step) return;
+  onProgress?.({ type: "step", id, label: step.label, status, details });
+}
+
 export class FinancialAgent {
   private runtime: AgentRuntime;
 
@@ -52,7 +85,7 @@ export class FinancialAgent {
     });
   }
 
-  async analyze(ticker: string): Promise<AgentReport> {
+  async analyze(ticker: string, options?: AnalyzeOptions): Promise<AgentReport> {
     const context: AgentContext = {
       ticker: ticker.toUpperCase(),
       startTime: Date.now(),
@@ -60,32 +93,50 @@ export class FinancialAgent {
       errors: new Map(),
     };
 
+    const { onProgress } = options ?? {};
+
+    emit(onProgress, "planning", "completed");
+    emit(onProgress, "search", "in-progress");
+
     // Phase 1: Search for the latest 10-K filing
     const filing = await searchLatest10K(ticker);
     if ("code" in filing) {
+      emit(onProgress, "search", "error", filing.message);
       throw new Error(
         `Failed to find 10-K for ${ticker}: ${filing.message}`,
       );
     }
     context.results.set("filing", filing);
 
+    emit(onProgress, "search", "completed");
+    emit(onProgress, "download", "completed");
+    emit(onProgress, "financials", "in-progress");
+
     const companyName = filing.companyName;
 
     // Phase 2: Extract financial statements
     const statements = await extractFinancialStatements(ticker);
     if ("code" in statements) {
+      emit(onProgress, "financials", "error", statements.message);
       context.errors.set("financialStatements", statements.message);
     } else {
+      emit(onProgress, "financials", "completed");
       context.results.set("financialStatements", statements);
     }
+
+    emit(onProgress, "risks", "in-progress");
 
     // Phase 3: Extract risk factors
     const riskFactors = await extractRiskFactors(ticker);
     if ("code" in riskFactors) {
+      emit(onProgress, "risks", "error", riskFactors.message);
       context.errors.set("riskFactors", riskFactors.message);
     } else {
+      emit(onProgress, "risks", "completed");
       context.results.set("riskFactors", riskFactors);
     }
+
+    emit(onProgress, "ratios", "in-progress");
 
     // Phase 4: Calculate financial ratios
     const parsedStatements = statements && "content" in statements
@@ -105,8 +156,13 @@ export class FinancialAgent {
     });
     context.results.set("ratios", ratios);
 
+    emit(onProgress, "ratios", "completed");
+    emit(onProgress, "report", "in-progress");
+
     // Phase 5: Generate executive summary and structured report via LLM
     const report = await this.generateReport(context);
+
+    emit(onProgress, "report", "completed");
 
     return report;
   }

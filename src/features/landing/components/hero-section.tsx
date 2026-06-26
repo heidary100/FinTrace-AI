@@ -1,21 +1,39 @@
 "use client";
 
-import { useState, useRef } from "react";
-import ReactMarkdown from "react-markdown";
+import { useState, useRef, useCallback } from "react";
 import { Loader2 } from "lucide-react";
 import { COMPANIES } from "@/types";
+import type { ActivityStep } from "@/types/agent-activity";
+import type { AgentReport } from "@/agents/framework";
+import type { ProgressEvent } from "@/agents/financial-agent";
 import { CompanyButton } from "./company-button";
+import { AgentActivity } from "@/features/agent-activity";
+import { ReportViewer } from "@/features/report-viewer";
+
+const INITIAL_STEPS: ActivityStep[] = [
+  { id: "planning", label: "Planning analysis", status: "pending" },
+  { id: "search", label: "Searching SEC", status: "pending" },
+  { id: "download", label: "Downloading filing", status: "pending" },
+  { id: "financials", label: "Reading financial statements", status: "pending" },
+  { id: "risks", label: "Analyzing risks", status: "pending" },
+  { id: "ratios", label: "Calculating ratios", status: "pending" },
+  { id: "report", label: "Generating report", status: "pending" },
+];
 
 export function HeroSection() {
   const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [response, setResponse] = useState("");
+  const [steps, setSteps] = useState<ActivityStep[]>(INITIAL_STEPS);
+  const [report, setReport] = useState<AgentReport | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  async function handleSelect(ticker: string) {
+  const handleSelect = useCallback(async (ticker: string) => {
     abortRef.current?.abort();
     setSelectedTicker(ticker);
-    setResponse("");
+    setReport(null);
+    setError(null);
+    setSteps(INITIAL_STEPS.map((s) => ({ ...s, status: "pending" as const })));
     setLoading(true);
 
     const controller = new AbortController();
@@ -30,35 +48,55 @@ export function HeroSection() {
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        setResponse(`**Error:** ${err.error}`);
-        setLoading(false);
-        return;
+        const err = await res.json().catch(() => ({ error: "Request failed" }));
+        throw new Error(err.error ?? `HTTP ${res.status}`);
       }
 
       const reader = res.body?.getReader();
-      if (!reader) {
-        setResponse("**Error:** No response body");
-        setLoading(false);
-        return;
-      }
+      if (!reader) throw new Error("No response body");
 
       const decoder = new TextDecoder();
+      let buffer = "";
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value, { stream: true });
-        setResponse((prev) => prev + chunk);
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          try {
+            const data = JSON.parse(line);
+
+            if (data.type === "step") {
+              const ev = data as ProgressEvent;
+              setSteps((prev) =>
+                prev.map((s) =>
+                  s.id === ev.id
+                    ? { ...s, status: ev.status, details: ev.details }
+                    : s,
+                ),
+              );
+            } else if (data.type === "report") {
+              setReport(data.report as AgentReport);
+            } else if (data.type === "error") {
+              setError(data.error);
+            }
+          } catch {
+            // skip malformed lines
+          }
+        }
       }
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return;
-      setResponse(`**Error:** ${error instanceof Error ? error.message : "Request failed"}`);
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      setError(err instanceof Error ? err.message : "Analysis failed");
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   return (
     <section className="flex flex-col items-center flex-1 px-6 py-24">
@@ -83,19 +121,22 @@ export function HeroSection() {
       </div>
 
       {loading && (
-        <div className="mt-12 flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" />
-          <span>Analyzing {selectedTicker} filings...</span>
+        <div className="mt-12 max-w-lg w-full mx-auto space-y-6">
+          <AgentActivity steps={steps} title="Analysis Progress" />
         </div>
       )}
 
-      {response && !loading && (
-        <div className="mt-12 max-w-3xl w-full mx-auto">
-          <div className="rounded-lg border bg-card p-6 text-card-foreground">
-            <div className="text-sm leading-relaxed space-y-2 [&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_strong]:font-semibold [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs">
-              <ReactMarkdown>{response}</ReactMarkdown>
-            </div>
+      {error && (
+        <div className="mt-12 max-w-lg w-full mx-auto">
+          <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-400">
+            {error}
           </div>
+        </div>
+      )}
+
+      {report && !loading && (
+        <div className="mt-12 max-w-4xl w-full mx-auto">
+          <ReportViewer ticker={selectedTicker ?? ""} report={report} />
         </div>
       )}
     </section>
