@@ -6,12 +6,13 @@ import { toast } from "sonner";
 import { COMPANIES } from "@/types";
 import type { ActivityStep } from "@/types/agent-activity";
 import type { AgentReport } from "@/agents/framework";
-import type { AgentEvent } from "@/agents/financial-agent";
+import type { AgentEvent, ToolInvocationEvent } from "@/agents/financial-agent";
 import type { CompanyProfile } from "@/services/company-profile";
 import { CompanyButton } from "./company-button";
 import { AgentActivitySidebar } from "@/features/agent-activity";
 import { ReportViewer } from "@/features/report-viewer";
 import { CompanyProfileCard } from "@/features/company-profile";
+import { DemoPanel } from "@/features/demo-panel";
 import { AgentAvatar } from "@/features/layout";
 
 export function HeroSection() {
@@ -24,6 +25,8 @@ export function HeroSection() {
   const [streamingText, setStreamingText] = useState("");
   const [reportVisible, setReportVisible] = useState(false);
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
+  const [invocations, setInvocations] = useState<ToolInvocationEvent[]>([]);
+  const [demoVisible, setDemoVisible] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const handleSelect = useCallback(async (ticker: string) => {
@@ -35,6 +38,7 @@ export function HeroSection() {
     setReportVisible(false);
     setSteps([]);
     setProfile(null);
+    setInvocations([]);
     setSidebarVisible(true);
     setLoading(true);
 
@@ -176,6 +180,8 @@ export function HeroSection() {
                 });
               } else if (data.type === "text-delta") {
                 // streaming text still emitted, but sections are the primary output
+              } else if (data.type === "tool-invocation") {
+                setInvocations((prev) => [...prev, data as ToolInvocationEvent]);
               } else if (data.type === "error") {
                 throw new Error(data.error);
               }
@@ -284,6 +290,12 @@ export function HeroSection() {
       {sidebarVisible && (loading || error || report) && (
         <AgentActivitySidebar steps={steps} />
       )}
+
+      <DemoPanel
+        invocations={invocations}
+        visible={demoVisible}
+        onToggle={() => setDemoVisible((v) => !v)}
+      />
     </div>
   );
 }

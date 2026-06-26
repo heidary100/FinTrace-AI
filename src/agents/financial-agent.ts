@@ -24,7 +24,17 @@ export interface SectionEvent {
   data: unknown;
 }
 
-export type AgentEvent = StepEvent | TextDeltaEvent | SectionEvent;
+export interface ToolInvocationEvent {
+  type: "tool-invocation";
+  toolName: string;
+  label: string;
+  input: unknown;
+  output: unknown;
+  durationMs: number;
+  status: "completed" | "error";
+}
+
+export type AgentEvent = StepEvent | TextDeltaEvent | SectionEvent | ToolInvocationEvent;
 
 export interface AnalyzeOptions {
   onProgress?: (event: AgentEvent) => void;
@@ -121,6 +131,8 @@ export class FinancialAgent {
 
     const collected: Record<string, unknown> = {};
 
+    let stepStartTime = Date.now();
+
     const result = streamText({
       model,
       system: [AGENT_SYSTEM_PROMPT, REPORT_SCHEMA].join("\n\n"),
@@ -133,8 +145,24 @@ export class FinancialAgent {
         const toolCall = step.toolCalls?.[0];
         if (!toolCall) return;
 
+        const now = Date.now();
+        const duration = now - stepStartTime;
+        stepStartTime = now;
+
         const label = TOOL_LABELS[toolCall.toolName] ?? toolCall.toolName;
+        const toolResult = step.toolResults?.[0];
+        const error = (toolResult as Record<string, unknown> | undefined)?.error as string | undefined;
+
         onProgress?.({ type: "step", id: toolCall.toolName, label, status: "completed" });
+        onProgress?.({
+          type: "tool-invocation",
+          toolName: toolCall.toolName,
+          label,
+          input: toolCall.input,
+          output: error ? { error } : (toolResult?.output ?? null),
+          durationMs: duration,
+          status: error ? "error" : "completed",
+        });
       },
     });
 
