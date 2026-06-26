@@ -4,7 +4,7 @@ import {
   searchLatest10K,
   getLatest10Q,
   extractSection,
-} from "@/services/sec-api";
+} from "@/services/sec-edgar.service";
 import { calculateFinancialRatios } from "./financial-ratios";
 import { calculateGrowthMetrics } from "./calculate-growth-metrics";
 

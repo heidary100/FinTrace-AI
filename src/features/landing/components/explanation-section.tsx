@@ -22,8 +22,8 @@ const SECTIONS = [
     title: "Methodology",
     body: [
       "The agent methodology consists of four stages:",
-      "1. SEC Filing Retrieval — Queries the SEC EDGAR database via the sec-api SDK to locate the most recent annual (10-K) or quarterly (10-Q) filing for a given ticker. Returns filing metadata including accession number, filing date, and document URLs.",
-      "2. Structured Financial Extraction — Uses the SEC-API extractor to isolate specific filing sections: Item 1 (Business Overview), Item 1A (Risk Factors), Item 7 (Management Discussion and Analysis), and Item 8 (Financial Statements). Each section is returned as structured text.",
+      "1. SEC Filing Retrieval — Queries the SEC EDGAR database via data.sec.gov APIs to locate the most recent annual (10-K) or quarterly (10-Q) filing for a given ticker. Returns filing metadata including accession number, filing date, and document URLs.",
+      "2. Structured Financial Extraction — Downloads the filing HTML document from SEC EDGAR and isolates specific sections: Item 1 (Business Overview), Item 1A (Risk Factors), Item 7 (Management Discussion and Analysis), and Item 8 (Financial Statements). Each section is returned as structured text.",
       "3. Multi-step Agent Planning — A large language model generates a step-by-step analysis plan based on the ticker and available tools. The agent decides which tools to call, in what order, based on the results of previous steps — not a fixed pipeline.",
       "4. Tool-based Computation — Executes analytical tools (financial ratio calculator, growth metrics calculator) with inputs derived from extracted filing data. Results are fed back into the agent context for subsequent reasoning steps.",
     ],

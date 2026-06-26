@@ -3,7 +3,7 @@ import {
   searchLatest10K,
   extractSection,
   getXbrlStatements,
-} from "@/services/sec-api";
+} from "@/services/sec-edgar.service";
 import { calculateFinancialRatios } from "./financial-ratios";
 
 export const searchLatest10KTool: AgentTool = {
@@ -62,12 +62,12 @@ export const extractManagementDiscussionTool: AgentTool = {
 export const getXbrlStatementsTool: AgentTool = {
   name: "getXbrlStatements",
   description:
-    "Fetch XBRL financial statements converted to JSON for a given filing " +
-    "accession number. Returns structured income statement, balance sheet, " +
+    "Fetch XBRL financial facts for a given ticker from the SEC Company Facts API. " +
+    "Returns structured US-GAAP facts including income statement, balance sheet, " +
     "and cash flow data.",
-  inputSchema: { accessionNo: "SEC filing accession number" },
-  async execute(input: { accessionNo: string }) {
-    return getXbrlStatements(input.accessionNo);
+  inputSchema: { ticker: "Stock ticker symbol (e.g. AAPL, MSFT)" },
+  async execute(input: { ticker: string }) {
+    return getXbrlStatements(input.ticker);
   },
 };
 
