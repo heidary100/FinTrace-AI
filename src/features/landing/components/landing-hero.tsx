@@ -1,10 +1,10 @@
-import { Landmark, Bot, Wrench, FileCheck2 } from "lucide-react";
+import { Landmark, Bot, BarChart3, FileText } from "lucide-react";
 
 const BADGES = [
   { icon: Landmark, label: "SEC EDGAR Data Source" },
   { icon: Bot, label: "Autonomous Agent Architecture" },
-  { icon: Wrench, label: "Tool-based Reasoning" },
-  { icon: FileCheck2, label: "Evidence-backed Outputs" },
+  { icon: BarChart3, label: "Tool-based Reasoning" },
+  { icon: FileText, label: "Evidence-backed Outputs" },
 ];
 
 export function LandingHero() {

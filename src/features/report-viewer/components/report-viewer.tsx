@@ -8,7 +8,7 @@ import {
   Droplets,
   Scale,
   TrendingDown,
-  Activity,
+  BarChart3,
   AlertTriangle,
   Zap,
   Frown,
@@ -241,7 +241,7 @@ export function ReportViewer({ ticker, report }: { ticker: string; report: Agent
 
         {/* Business Overview — full width */}
         <div className="lg:col-span-2">
-          <InsightCard icon={Activity} title="Business Overview" insight={report.businessOverview} />
+          <InsightCard icon={BarChart3} title="Business Overview" insight={report.businessOverview} />
         </div>
       </div>
 

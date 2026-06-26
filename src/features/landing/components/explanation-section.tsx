@@ -1,7 +1,7 @@
 import {
   Bot,
-  Workflow,
-  FileCheck2,
+  Database,
+  FileText,
   GitCompare,
   GraduationCap,
 } from "lucide-react";
@@ -18,10 +18,10 @@ const SECTIONS = [
   },
   {
     number: "02",
-    icon: Workflow,
+    icon: Database,
     title: "Methodology",
     body: [
-      "The agent's methodology consists of four stages:",
+      "The agent methodology consists of four stages:",
       "1. SEC Filing Retrieval — Queries the SEC EDGAR database via the sec-api SDK to locate the most recent annual (10-K) or quarterly (10-Q) filing for a given ticker. Returns filing metadata including accession number, filing date, and document URLs.",
       "2. Structured Financial Extraction — Uses the SEC-API extractor to isolate specific filing sections: Item 1 (Business Overview), Item 1A (Risk Factors), Item 7 (Management Discussion and Analysis), and Item 8 (Financial Statements). Each section is returned as structured text.",
       "3. Multi-step Agent Planning — A large language model generates a step-by-step analysis plan based on the ticker and available tools. The agent decides which tools to call, in what order, based on the results of previous steps — not a fixed pipeline.",
@@ -30,11 +30,11 @@ const SECTIONS = [
   },
   {
     number: "03",
-    icon: FileCheck2,
+    icon: FileText,
     title: "Output Guarantees",
     body: [
       "Every report produced by FinanceAgent includes the following structured sections, each with supporting evidence:",
-      "Executive Summary — A concise overview of the company's financial position based on extracted data.",
+      "Executive Summary — A concise overview of the company financial position based on extracted data.",
       "Financial Ratio Analysis — Profitability (net margin, ROA, ROE), liquidity (current ratio), leverage (debt-to-equity), efficiency (asset turnover), and cash flow ratios, each with source data and calculation shown.",
       "Risk Evaluation — Key risk factors extracted from Item 1A of the 10-K, summarized with source references.",
       "Evidence-based Recommendations — A structured investment recommendation (Strong Buy through Strong Sell) with a confidence score derived from the completeness and quality of available data, not from assumptions.",
@@ -46,8 +46,8 @@ const SECTIONS = [
     icon: GitCompare,
     title: "Differentiation",
     body: [
-      "Chatbot systems accept natural language queries and generate conversational responses using a language model's parametric knowledge. They do not retrieve external data, execute analytical tools, or produce structured outputs with traceable evidence.",
-      "FinanceAgent is an autonomous agent that uses tools to retrieve real SEC filing data, computes financial metrics from that data, and produces structured reports where every conclusion cites its source. The agent's reasoning is tool-mediated: it does not answer from memory — it retrieves, computes, and reports.",
+      "Chatbot systems accept natural language queries and generate conversational responses using a language model parametric knowledge. They do not retrieve external data, execute analytical tools, or produce structured outputs with traceable evidence.",
+      "FinanceAgent is an autonomous agent that uses tools to retrieve real SEC filing data, computes financial metrics from that data, and produces structured reports where every conclusion cites its source. The agent reasoning is tool-mediated: it does not answer from memory — it retrieves, computes, and reports.",
       "The key architectural distinction: a chatbot generates text from a prompt. FinanceAgent executes a workflow of tool calls, each producing structured data, and synthesizes those results into an evidence-backed report.",
     ],
   },
@@ -57,7 +57,7 @@ const SECTIONS = [
     title: "Intended Use Cases",
     body: [
       "FinanceAgent is designed for the following research and educational contexts:",
-      "Academic Research — Studying autonomous agent architectures, tool-based reasoning patterns, and multi-step planning on financial documents. The system's tool invocation log supports analysis of agent decision-making.",
+      "Academic Research — Studying autonomous agent architectures, tool-based reasoning patterns, and multi-step planning on financial documents. The system tool invocation log supports analysis of agent decision-making.",
       "Financial AI Systems Evaluation — Benchmarking AI-generated financial analysis against professional analyst reports. The evidence-backed output format enables direct comparison of conclusions and supporting data.",
       "Grant Proposal Support — Demonstrating feasibility of autonomous financial analysis systems in research grant applications. The system serves as a reference implementation for tool-augmented LLM agents in domain-specific analysis tasks.",
       "Educational Demonstrations — Teaching concepts of autonomous agents, tool orchestration, and evidence-based reasoning in finance and AI courses. The Demo Mode panel visualizes each tool invocation in real time.",
