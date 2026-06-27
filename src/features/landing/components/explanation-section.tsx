@@ -1,109 +1,109 @@
 import {
-  Bot,
-  Database,
-  FileText,
-  GitCompare,
   GraduationCap,
+  GitBranch,
+  Database,
+  Shield,
+  Lightbulb,
 } from "lucide-react";
 
 const SECTIONS = [
   {
     number: "01",
-    icon: Bot,
-    title: "System Definition",
+    icon: GraduationCap,
+    title: "Research Context",
     body: [
-      "FinanceAgent is an autonomous AI agent that performs financial analysis using SEC filings as its primary data source. Given a stock ticker, the agent independently retrieves the latest 10-K or 10-Q filing, extracts relevant sections (financial statements, risk factors, business overview), computes financial ratios and growth metrics, and synthesizes a structured investment report.",
-      "The system operates without human intervention between input and output. It plans its own analysis workflow, selects which tools to invoke, executes them in sequence, and validates results against source data before producing final conclusions.",
+      "FinTrace AI is a research prototype developed by [University] AI Lab investigating autonomous financial analysis systems. The project explores how large language models can be combined with structured data retrieval and quantitative computation to produce transparent, reproducible financial research.",
+      "Unlike conversational AI systems that generate text from parametric knowledge, FinTrace AI operates as a deterministic pipeline: it retrieves data from authoritative sources (SEC EDGAR), computes metrics using defined formulas, and structures outputs in a format where every claim is accompanied by its source evidence.",
     ],
   },
   {
     number: "02",
-    icon: Database,
-    title: "Methodology",
+    icon: GitBranch,
+    title: "Pipeline Architecture",
     body: [
-      "The agent methodology consists of four stages:",
-      "1. SEC Filing Retrieval — Queries the SEC EDGAR database via data.sec.gov APIs to locate the most recent annual (10-K) or quarterly (10-Q) filing for a given ticker. Returns filing metadata including accession number, filing date, and document URLs.",
-      "2. Structured Financial Extraction — Downloads the filing HTML document from SEC EDGAR and isolates specific sections: Item 1 (Business Overview), Item 1A (Risk Factors), Item 7 (Management Discussion and Analysis), and Item 8 (Financial Statements). Each section is returned as structured text.",
-      "3. Multi-step Agent Planning — A large language model generates a step-by-step analysis plan based on the ticker and available tools. The agent decides which tools to call, in what order, based on the results of previous steps — not a fixed pipeline.",
-      "4. Tool-based Computation — Executes analytical tools (financial ratio calculator, growth metrics calculator) with inputs derived from extracted filing data. Results are fed back into the agent context for subsequent reasoning steps.",
+      "The analysis pipeline follows eight sequential stages, each producing structured data consumed by the next:",
+      "1. Company Identification — Resolves a ticker symbol to its SEC Central Index Key (CIK) via the official SEC company_tickers.json mapping.",
+      "2. SEC Filing Retrieval — Fetches company facts from the SEC EDGAR XBRL API (data.sec.gov/api/xbrl/companyfacts) with required User-Agent headers.",
+      "3. XBRL Extraction — Parses the us-gaap taxonomy tree, locating each financial concept using multiple equivalent GAAP tags with fallback ordering.",
+      "4. Financial Normalization — Filters annual filings, sorts by fiscal year, deduplicates overlapping periods, and computes derived values (e.g. Equity = Assets − Liabilities).",
+      "5. Ratio Computation — Calculates six standard financial ratios from the normalized numeric arrays using defined formulas.",
+      "6. Trend Analysis — Computes year-over-year growth rates, compound annual growth rates, and detects anomalies (revenue decline, margin compression, rising leverage, negative cash flow).",
+      "7. Evidence Generation — Builds structured evidence linking each metric to its SEC source including XBRL concept name, fiscal period, raw value, and calculation methodology.",
+      "8. Report Synthesis — An LLM synthesizes all metrics, trends, risk signals, and evidence into a structured report where every conclusion references its supporting citation.",
     ],
   },
   {
     number: "03",
-    icon: FileText,
-    title: "Output Guarantees",
+    icon: Database,
+    title: "Data Sources & Reliability",
     body: [
-      "Every report produced by FinanceAgent includes the following structured sections, each with supporting evidence:",
-      "Executive Summary — A concise overview of the company financial position based on extracted data.",
-      "Financial Ratio Analysis — Profitability (net margin, ROA, ROE), liquidity (current ratio), leverage (debt-to-equity), efficiency (asset turnover), and cash flow ratios, each with source data and calculation shown.",
-      "Risk Evaluation — Key risk factors extracted from Item 1A of the 10-K, summarized with source references.",
-      "Evidence-based Recommendations — A structured investment recommendation (Strong Buy through Strong Sell) with a confidence score derived from the completeness and quality of available data, not from assumptions.",
-      "Where data is insufficient for a conclusion, the system explicitly states which data is missing and why, rather than inferring or fabricating values.",
+      "All financial data is retrieved from the SEC EDGAR system via two endpoints: the Company Facts API (data.sec.gov/api/xbrl/companyfacts) for structured XBRL data, and the Submissions API (data.sec.gov/submissions) for filing metadata.",
+      "Each financial concept is located using a prioritized list of equivalent XBRL tags (e.g. for Revenue: Revenues, RevenueFromContractWithCustomerExcludingAssessedTax, SalesRevenueNet). This multi-tag fallback strategy ensures maximum data coverage across different reporting conventions.",
+      "When annual data is unavailable for a given metric, the system falls back to quarterly filings and selects the most recent quarter per fiscal year. If equity is not directly reported, it is computed as Total Assets minus Total Liabilities.",
+      "A 10-minute in-memory TTL cache prevents redundant API calls and respects SEC rate limits. All requests include a descriptive User-Agent header as required by SEC EDGAR accessibility guidelines.",
     ],
   },
   {
     number: "04",
-    icon: GitCompare,
-    title: "Differentiation",
+    icon: Shield,
+    title: "Transparency & Reproducibility",
     body: [
-      "Chatbot systems accept natural language queries and generate conversational responses using a language model parametric knowledge. They do not retrieve external data, execute analytical tools, or produce structured outputs with traceable evidence.",
-      "FinanceAgent is an autonomous agent that uses tools to retrieve real SEC filing data, computes financial metrics from that data, and produces structured reports where every conclusion cites its source. The agent reasoning is tool-mediated: it does not answer from memory — it retrieves, computes, and reports.",
-      "The key architectural distinction: a chatbot generates text from a prompt. FinanceAgent executes a workflow of tool calls, each producing structured data, and synthesizes those results into an evidence-backed report.",
+      "Every analysis produced by FinTrace AI includes a complete chain of evidence. Each financial figure in the report is linked to its source XBRL concept, the fiscal period it was reported for, and the calculation performed to derive any derived metric.",
+      "The system explicitly distinguishes between directly reported values and computed values. When a metric cannot be calculated because the underlying data is unavailable, the report states which SEC field was missing and why, rather than inferring or fabricating values.",
+      "Confidence scores are computed from data completeness — the proportion of core financial fields (revenue, net income, assets, liabilities, cash flow) that contain at least one data point. This is an objective, deterministic measure, not a subjective LLM assessment.",
+      "All SEC citations include filing type, filing date, accession number, and direct links to the SEC EDGAR system, enabling independent verification of every data point.",
     ],
   },
   {
     number: "05",
-    icon: GraduationCap,
-    title: "Intended Use Cases",
+    icon: Lightbulb,
+    title: "Limitations & Use Cases",
     body: [
-      "FinanceAgent is designed for the following research and educational contexts:",
-      "Academic Research — Studying autonomous agent architectures, tool-based reasoning patterns, and multi-step planning on financial documents. The system tool invocation log supports analysis of agent decision-making.",
-      "Financial AI Systems Evaluation — Benchmarking AI-generated financial analysis against professional analyst reports. The evidence-backed output format enables direct comparison of conclusions and supporting data.",
-      "Grant Proposal Support — Demonstrating feasibility of autonomous financial analysis systems in research grant applications. The system serves as a reference implementation for tool-augmented LLM agents in domain-specific analysis tasks.",
-      "Educational Demonstrations — Teaching concepts of autonomous agents, tool orchestration, and evidence-based reasoning in finance and AI courses. The Demo Mode panel visualizes each tool invocation in real time.",
+      "FinTrace AI is a research prototype and is not intended for investment decision-making. The system does not incorporate qualitative factors, management guidance, industry context, or macroeconomic analysis that a professional equity analyst would consider.",
+      "XBRL data quality depends on the reporting practices of each company. Some filers may use non-standard tags, restate prior periods, or report certain metrics only in footnotes not captured by the XBRL taxonomy. The multi-tag fallback strategy mitigates but does not eliminate these issues.",
+      "Intended use cases include: academic research on autonomous agent architectures for financial analysis, benchmarking AI-generated financial analysis against professional reports, and educational demonstrations of structured data retrieval and quantitative computation pipelines.",
     ],
   },
 ];
 
 export function ExplanationSection() {
   return (
-    <section className="px-6 py-24 border-t border-border/30">
+    <section className="px-6 py-20 border-t border-border/25">
       <div className="max-w-4xl mx-auto">
-        <div className="mb-20">
-          <span className="text-label">
-            System Documentation
+        <div className="mb-16">
+          <span className="text-label text-muted-foreground/50 tracking-[0.15em]">
+            Research Methodology
           </span>
-          <h2 className="text-heading mt-3">
-            System Overview
+          <h2 className="text-heading mt-3 text-foreground/85">
+            How FinTrace AI Works
           </h2>
-          <p className="text-body text-muted-foreground mt-4 max-w-2xl leading-relaxed">
-            The following sections define FinanceAgent architecture, methodology,
-            output guarantees, differentiation from conversational systems, and
-            intended use cases.
+          <p className="text-body text-muted-foreground/60 mt-4 max-w-2xl leading-relaxed">
+            The following sections document the system architecture, data pipeline,
+            source reliability, transparency mechanisms, and intended research use cases.
           </p>
         </div>
 
-        <div className="space-y-8">
+        <div className="space-y-6">
           {SECTIONS.map(({ number, icon: Icon, title, body }, i) => (
             <div
               key={number}
-              className="glass-card glass-card-hover group relative p-8 animate-fade-in-up"
+              className="group relative rounded-2xl border border-border/25 bg-card/15 p-7 hover:bg-card/25 transition-all duration-300 animate-fade-in-up"
               style={{ animationDelay: `${i * 80}ms` }}
             >
               <div className="flex items-start gap-5">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 ring-1 ring-primary/20 transition-all group-hover:bg-primary/15 group-hover:ring-primary/30">
-                  <Icon className="size-5 text-primary" />
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/6 ring-1 ring-primary/12">
+                  <Icon className="size-4.5 text-primary/60" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-3 mb-4">
-                    <span className="font-mono text-xs font-semibold text-muted-foreground tabular-nums">
+                  <div className="flex items-center gap-3 mb-3">
+                    <span className="font-mono text-[11px] font-semibold text-muted-foreground/30 tabular-nums tracking-wide">
                       {number}
                     </span>
-                    <h3 className="text-subheading">{title}</h3>
+                    <h3 className="text-sm font-semibold text-foreground/80">{title}</h3>
                   </div>
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     {body.map((paragraph, j) => (
-                      <p key={j} className="text-body text-muted-foreground leading-relaxed">
+                      <p key={j} className="text-[13px] text-muted-foreground/60 leading-relaxed">
                         {paragraph}
                       </p>
                     ))}

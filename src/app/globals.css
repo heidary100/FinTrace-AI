@@ -229,6 +229,30 @@
   main {
     animation: var(--animate-page-load);
   }
+
+  /* Subtle grid overlay for premium terminal feel */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  /* Premium selection color */
+  ::selection {
+    background: oklch(0.45 0.12 264 / 0.3);
+  }
+
+  /* Focus ring refinement */
+  *:focus-visible {
+    outline: 2px solid oklch(0.55 0.08 264 / 0.5);
+    outline-offset: 2px;
+  }
 }
 
 /* ─── Typography utilities ──────────────────────────────────────── */

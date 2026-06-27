@@ -15,6 +15,7 @@ import { ReportViewer } from "@/features/report-viewer";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
 import { ExecutionTimeline } from "@/components/ui/execution-timeline";
+import { MethodologyPanel } from "@/components/ui/methodology-panel";
 
 function makeEmptyReport(ticker: string): AgentReport {
   const empty = { conclusion: "", evidence: [] as Array<{ source: string; data: string; calculation: string }> };
@@ -134,13 +135,24 @@ export function HeroSection() {
               setSteps((prev) => {
                 const existing = prev.find((s) => s.id === ev.id);
                 if (existing) {
+                  const startedAt = existing.startedAt ?? now;
+                  const durationMs = ev.status === "completed" || ev.status === "error"
+                    ? now - startedAt
+                    : undefined;
                   return prev.map((s) =>
                     s.id === ev.id
-                      ? { ...s, status: ev.status, details: ev.details, timestamp: now }
+                      ? { ...s, status: ev.status, details: ev.details, timestamp: now, durationMs }
                       : s,
                   );
                 }
-                return [...prev, { id: ev.id, label: ev.label, status: ev.status, details: ev.details, timestamp: now }];
+                return [...prev, {
+                  id: ev.id,
+                  label: ev.label,
+                  status: ev.status,
+                  details: ev.details,
+                  timestamp: now,
+                  startedAt: now,
+                }];
               });
             } else if (data.type === "section") {
               const section = data.section as string;
@@ -248,6 +260,10 @@ export function HeroSection() {
     }
   }, [resetAnalysis]);
 
+  const totalDurationMs = invocations
+    .filter((i) => i.durationMs > 0)
+    .reduce((sum, i) => sum + i.durationMs, 0);
+
   return (
     <div className="flex flex-1">
       {/* Main content: Company Selection */}
@@ -255,14 +271,13 @@ export function HeroSection() {
         <div className="max-w-6xl mx-auto w-full">
           <div className="text-center mb-14">
             <span className="text-label">
-              Company Selection
+              Security Analysis
             </span>
             <h2 className="text-heading mt-3 text-foreground/90 dark:text-foreground/80">
-              Select a Company to Analyze
+              Select a Company
             </h2>
             <p className="text-body text-muted-foreground/80 dark:text-muted-foreground/60 mt-3 max-w-xl mx-auto leading-relaxed">
-              Each analysis retrieves the latest SEC 10-K filing and produces a structured
-              evidence-backed report with financial ratios, risk evaluation, and investment recommendation.
+              Select a publicly traded company to initiate an autonomous analysis. FinTrace AI will retrieve the latest SEC 10-K filing, extract structured financial data, compute quantitative metrics, and produce a fully cited research report.
             </p>
           </div>
 
@@ -448,6 +463,11 @@ export function HeroSection() {
                     </div>
                   </div>
                 )}
+
+                {/* Methodology */}
+                {(loading || report) && (
+                  <MethodologyPanel steps={steps} loading={loading} />
+                )}
               </div>
             </div>
 
@@ -489,7 +509,7 @@ export function HeroSection() {
                         )}
                       </div>
                     )}
-                    <ReportViewer ticker={selectedTicker} report={report} loading={loading} cik={profile?.cik} />
+                    <ReportViewer ticker={selectedTicker} report={report} loading={loading} cik={profile?.cik} totalDurationMs={totalDurationMs} />
                   </>
                 ) : error ? (
                   <div className="flex items-center justify-center h-full">
