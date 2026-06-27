@@ -253,6 +253,8 @@ const SYSTEM_PROMPT = [
   "was not found and what the data looks like. A best-effort analysis with caveats",
   "is ALWAYS preferred over omitting a section or producing empty output.",
   "",
+  "EVIDENCE REQUIREMENT: Every conclusion must include at least one supporting evidence object in the 'evidence' array. If no SEC data supports the claim, include an evidence object explaining WHY the data is unavailable (e.g. 'Concept not reported in latest filing', 'Filed under non-standard XBRL tag'). Never leave evidence empty — always explain what was found or not found.",
+  "",
   "OUTPUT ONE SECTION PER LINE as separate JSON objects. Each line MUST be valid JSON. Order:",
   "",
   "EVIDENCE CITATION FIELDS: Include these optional fields in every evidence object to enable SEC citation links: filingType (10-K/10-Q), filingDate (YYYY-MM-DD), concept (XBRL tag name like Revenues, NetIncomeLoss, TotalAssets), fiscalPeriod (e.g. FY2024), value (raw or formatted), confidence (0-1).",

@@ -6,6 +6,8 @@ export interface ActivityStep {
   status: StepStatus;
   details?: string;
   timestamp?: number;
+  startedAt?: number;
+  durationMs?: number;
 }
 
 export interface AgentActivityProps {

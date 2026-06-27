@@ -1,19 +1,14 @@
 "use client";
 
 import {
-  FileText,
-  BarChart3,
-  TrendingUp,
-  DollarSign,
-  Droplets,
-  Scale,
-  TrendingDown,
-  AlertTriangle,
-  Lightbulb,
+  FileText, BarChart3, TrendingUp, DollarSign, Droplets, Scale,
+  TrendingDown, AlertTriangle, Lightbulb, Zap, Frown,
 } from "lucide-react";
 import { Accordion } from "@/components/ui/accordion";
-import { FinancialInsightCard } from "@/components/ui/financial-insight-card";
+import { EvidenceBackedInsight } from "@/components/ui/evidence-backed-insight";
 import { ExecutiveBrief } from "@/components/ui/executive-brief";
+import { ResearchMetrics } from "@/components/ui/research-metrics";
+import { FinancialHealthSummary } from "@/components/ui/financial-health-summary";
 import type { AgentReport, Insight } from "@/agents/framework";
 
 interface ReportViewerProps {
@@ -21,6 +16,7 @@ interface ReportViewerProps {
   report: AgentReport;
   cik?: string;
   loading?: boolean;
+  totalDurationMs?: number;
 }
 
 function hasContent(insight: Insight): boolean {
@@ -53,7 +49,7 @@ function deriveTrend(conclusion: string): "up" | "down" | "flat" | undefined {
   return "flat";
 }
 
-export function ReportViewer({ ticker, report, cik, loading = false }: ReportViewerProps) {
+export function ReportViewer({ ticker, report, cik, loading = false, totalDurationMs }: ReportViewerProps) {
   const reportLoaded = !loading && !!report.executiveSummary;
 
   const sections = [
@@ -63,7 +59,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
       icon: FileText,
       defaultOpen: true,
       content: (
-        <FinancialInsightCard
+        <EvidenceBackedInsight
           title="Executive Summary"
           icon={FileText}
           conclusion={report.executiveSummary}
@@ -79,7 +75,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
       title: "Financial Health",
       icon: BarChart3,
       content: (
-        <FinancialInsightCard
+        <EvidenceBackedInsight
           title="Financial Health"
           icon={BarChart3}
           conclusion={report.businessOverview.conclusion}
@@ -98,7 +94,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
       title: "Revenue Analysis",
       icon: TrendingUp,
       content: (
-        <FinancialInsightCard
+        <EvidenceBackedInsight
           title="Revenue Analysis"
           icon={TrendingUp}
           conclusion={report.revenueAnalysis.conclusion}
@@ -116,7 +112,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
       title: "Profitability",
       icon: DollarSign,
       content: (
-        <FinancialInsightCard
+        <EvidenceBackedInsight
           title="Profitability"
           icon={DollarSign}
           conclusion={report.profitability.conclusion}
@@ -134,7 +130,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
       title: "Liquidity",
       icon: Droplets,
       content: (
-        <FinancialInsightCard
+        <EvidenceBackedInsight
           title="Liquidity"
           icon={Droplets}
           conclusion={report.liquidity.conclusion}
@@ -152,7 +148,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
       title: "Debt Analysis",
       icon: Scale,
       content: (
-        <FinancialInsightCard
+        <EvidenceBackedInsight
           title="Debt Analysis"
           icon={Scale}
           conclusion={report.debtAnalysis.conclusion}
@@ -170,7 +166,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
       title: "Growth",
       icon: TrendingDown,
       content: (
-        <FinancialInsightCard
+        <EvidenceBackedInsight
           title="Growth"
           icon={TrendingDown}
           conclusion={report.growth.conclusion}
@@ -188,7 +184,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
       title: "Risk Factors",
       icon: AlertTriangle,
       content: (
-        <FinancialInsightCard
+        <EvidenceBackedInsight
           title="Risk Factors"
           icon={AlertTriangle}
           conclusion={report.riskFactors.length > 0 ? report.riskFactors.join(". ") : "No risk factors identified."}
@@ -204,7 +200,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
       title: "Recommendation",
       icon: Lightbulb,
       content: (
-        <FinancialInsightCard
+        <EvidenceBackedInsight
           title="Recommendation"
           icon={Lightbulb}
           conclusion={report.recommendation.rationale}
@@ -219,14 +215,20 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
 
   return (
     <div className="space-y-4">
-      {/* Executive Brief */}
       {reportLoaded && <ExecutiveBrief report={report} />}
+
+      {reportLoaded && (
+        <div className="px-4 space-y-3">
+          <ResearchMetrics report={report} totalDurationMs={totalDurationMs} />
+          <FinancialHealthSummary report={report} />
+        </div>
+      )}
 
       {/* Strengths & Weaknesses */}
       {(reportLoaded || report.strengths.length > 0 || report.weaknesses.length > 0) && (
         <div className="px-4 py-2 space-y-2">
           {report.strengths.map((s, i) => (
-            <FinancialInsightCard
+            <EvidenceBackedInsight
               key={`strength-${i}`}
               title={`Strength ${i + 1}`}
               icon={Zap}
@@ -240,7 +242,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
             />
           ))}
           {report.weaknesses.map((w, i) => (
-            <FinancialInsightCard
+            <EvidenceBackedInsight
               key={`weakness-${i}`}
               title={`Weakness ${i + 1}`}
               icon={Frown}
@@ -256,27 +258,7 @@ export function ReportViewer({ ticker, report, cik, loading = false }: ReportVie
         </div>
       )}
 
-      {/* Report Sections Accordion */}
       <Accordion items={sections} allowMultiple />
     </div>
-  );
-}
-
-function Zap({ className }: { className?: string }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-    </svg>
-  );
-}
-
-function Frown({ className }: { className?: string }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <circle cx="12" cy="12" r="10" />
-      <path d="M16 16s-1.5-2-4-2-4 2-4 2" />
-      <line x1="9" y1="9" x2="9.01" y2="9" />
-      <line x1="15" y1="9" x2="15.01" y2="9" />
-    </svg>
   );
 }
