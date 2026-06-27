@@ -104,7 +104,7 @@ export function FinancialIntelligenceWorkspace({
                 <>
                   <div>
                     <h3 className={sectionLabel("Executive Brief")}>Executive Brief</h3>
-                    <ExecutiveBrief report={report} />
+                    <ExecutiveBrief report={report} totalDurationMs={totalDurationMs} />
                   </div>
                   <div>
                     <h3 className={sectionLabel("Financial Analysis")}>Financial Analysis</h3>
