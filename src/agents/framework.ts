@@ -22,6 +22,20 @@ export interface Evidence {
   source: string;
   data: string;
   calculation: string;
+  /** Filing type: "10-K" | "10-Q" */
+  filingType?: string;
+  /** Filing date from SEC */
+  filingDate?: string;
+  /** SEC accession number */
+  accessionNumber?: string;
+  /** XBRL concept name (e.g. "Revenues", "NetIncomeLoss") */
+  concept?: string;
+  /** Fiscal period (e.g. "FY2024", "Q2 2024") */
+  fiscalPeriod?: string;
+  /** Raw numeric value extracted */
+  value?: string;
+  /** Confidence level 0-1 */
+  confidence?: number;
 }
 
 export interface Insight {

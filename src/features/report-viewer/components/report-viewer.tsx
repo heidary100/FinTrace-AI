@@ -1,446 +1,282 @@
 "use client";
 
 import {
-  Building2,
   FileText,
+  BarChart3,
   TrendingUp,
   DollarSign,
   Droplets,
   Scale,
   TrendingDown,
-  BarChart3,
   AlertTriangle,
-  Zap,
-  Frown,
   Lightbulb,
-  Target,
-  Gauge,
-  Library,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card";
-import type { AgentReport, Insight, Evidence } from "@/agents/framework";
+import { Accordion } from "@/components/ui/accordion";
+import { FinancialInsightCard } from "@/components/ui/financial-insight-card";
+import { ExecutiveBrief } from "@/components/ui/executive-brief";
+import type { AgentReport, Insight } from "@/agents/framework";
 
-function Skeleton({ lines = 3 }: { lines?: number }) {
-  return (
-    <div className="space-y-2 animate-shimmer bg-gradient-to-r from-muted/50 via-muted/30 to-muted/50 bg-[length:200%_100%] rounded-lg p-4">
-      {Array.from({ length: lines }).map((_, i) => (
-        <div key={i} className="h-3 rounded bg-muted/60" style={{ width: `${60 + ((i * 17) % 35)}%` }} />
-      ))}
-    </div>
-  );
+interface ReportViewerProps {
+  ticker: string;
+  report: AgentReport;
+  cik?: string;
+  loading?: boolean;
 }
 
-function hasInsight(i: Insight): boolean {
-  return i.conclusion.length > 0;
+function hasContent(insight: Insight): boolean {
+  return insight.conclusion.length > 0 || insight.evidence.length > 0;
 }
 
-const recConfig: Record<string, { label: string; classes: string }> = {
-  "strong-buy": { label: "STRONG BUY", classes: "bg-emerald-500/20 text-emerald-300 ring-emerald-500/40" },
-  buy: { label: "BUY", classes: "bg-emerald-500/15 text-emerald-400 ring-emerald-500/30" },
-  hold: { label: "HOLD", classes: "bg-amber-500/15 text-amber-400 ring-amber-500/30" },
-  sell: { label: "SELL", classes: "bg-red-500/15 text-red-400 ring-red-500/30" },
-  "strong-sell": { label: "STRONG SELL", classes: "bg-red-500/20 text-red-300 ring-red-500/40" },
-};
+function buildMetric(report: AgentReport, key: string): { label: string; value: string } | undefined {
+  const ratio = report.keyRatios?.[key];
+  if (!ratio) return undefined;
+  const labelMap: Record<string, string> = {
+    netProfitMargin: "Net Margin",
+    returnOnAssets: "ROA",
+    returnOnEquity: "ROE",
+    debtToEquity: "D/E",
+    assetTurnover: "Asset Turnover",
+    operatingCashFlowRatio: "OCF Ratio",
+  };
+  return { label: labelMap[key] ?? key, value: ratio.value };
+}
 
-const scoreColor = (score: number) => {
-  if (score >= 0.7) return "text-emerald-400";
-  if (score >= 0.4) return "text-amber-400";
-  return "text-red-400";
-};
+function deriveTrend(conclusion: string): "up" | "down" | "flat" | undefined {
+  if (!conclusion) return undefined;
+  const lower = conclusion.toLowerCase();
+  const upWords = ["increased", "grew", "rose", "expanded", "improved", "higher", "growth", "positive", "strong"];
+  const downWords = ["decreased", "declined", "fell", "dropped", "contracted", "deteriorated", "lower", "negative", "weak"];
+  const up = upWords.some((w) => lower.includes(w));
+  const down = downWords.some((w) => lower.includes(w));
+  if (up && !down) return "up";
+  if (down && !up) return "down";
+  return "flat";
+}
 
-function EvidenceList({ evidence }: { evidence: Evidence[] }) {
-  if (!evidence?.length) return null;
+export function ReportViewer({ ticker, report, cik, loading = false }: ReportViewerProps) {
+  const reportLoaded = !loading && !!report.executiveSummary;
+
+  const sections = [
+    {
+      id: "executive-summary",
+      title: "Executive Summary",
+      icon: FileText,
+      defaultOpen: true,
+      content: (
+        <FinancialInsightCard
+          title="Executive Summary"
+          icon={FileText}
+          conclusion={report.executiveSummary}
+          evidence={[]}
+          loading={!reportLoaded && !report.executiveSummary}
+          cik={cik}
+          ticker={ticker}
+        />
+      ),
+    },
+    {
+      id: "financial-health",
+      title: "Financial Health",
+      icon: BarChart3,
+      content: (
+        <FinancialInsightCard
+          title="Financial Health"
+          icon={BarChart3}
+          conclusion={report.businessOverview.conclusion}
+          evidence={report.businessOverview.evidence}
+          loading={!reportLoaded && !hasContent(report.businessOverview)}
+          metric={buildMetric(report, "netProfitMargin") ?? buildMetric(report, "debtToEquity")}
+          trend={deriveTrend(report.businessOverview.conclusion)}
+          confidence={report.confidenceScore.score}
+          cik={cik}
+          ticker={ticker}
+        />
+      ),
+    },
+    {
+      id: "revenue-analysis",
+      title: "Revenue Analysis",
+      icon: TrendingUp,
+      content: (
+        <FinancialInsightCard
+          title="Revenue Analysis"
+          icon={TrendingUp}
+          conclusion={report.revenueAnalysis.conclusion}
+          evidence={report.revenueAnalysis.evidence}
+          loading={!reportLoaded && !hasContent(report.revenueAnalysis)}
+          metric={buildMetric(report, "netProfitMargin")}
+          trend={deriveTrend(report.revenueAnalysis.conclusion)}
+          cik={cik}
+          ticker={ticker}
+        />
+      ),
+    },
+    {
+      id: "profitability",
+      title: "Profitability",
+      icon: DollarSign,
+      content: (
+        <FinancialInsightCard
+          title="Profitability"
+          icon={DollarSign}
+          conclusion={report.profitability.conclusion}
+          evidence={report.profitability.evidence}
+          loading={!reportLoaded && !hasContent(report.profitability)}
+          metric={buildMetric(report, "returnOnEquity") ?? buildMetric(report, "returnOnAssets")}
+          trend={deriveTrend(report.profitability.conclusion)}
+          cik={cik}
+          ticker={ticker}
+        />
+      ),
+    },
+    {
+      id: "liquidity",
+      title: "Liquidity",
+      icon: Droplets,
+      content: (
+        <FinancialInsightCard
+          title="Liquidity"
+          icon={Droplets}
+          conclusion={report.liquidity.conclusion}
+          evidence={report.liquidity.evidence}
+          loading={!reportLoaded && !hasContent(report.liquidity)}
+          metric={buildMetric(report, "operatingCashFlowRatio")}
+          trend={deriveTrend(report.liquidity.conclusion)}
+          cik={cik}
+          ticker={ticker}
+        />
+      ),
+    },
+    {
+      id: "debt",
+      title: "Debt Analysis",
+      icon: Scale,
+      content: (
+        <FinancialInsightCard
+          title="Debt Analysis"
+          icon={Scale}
+          conclusion={report.debtAnalysis.conclusion}
+          evidence={report.debtAnalysis.evidence}
+          loading={!reportLoaded && !hasContent(report.debtAnalysis)}
+          metric={buildMetric(report, "debtToEquity")}
+          trend={deriveTrend(report.debtAnalysis.conclusion)}
+          cik={cik}
+          ticker={ticker}
+        />
+      ),
+    },
+    {
+      id: "growth",
+      title: "Growth",
+      icon: TrendingDown,
+      content: (
+        <FinancialInsightCard
+          title="Growth"
+          icon={TrendingDown}
+          conclusion={report.growth.conclusion}
+          evidence={report.growth.evidence}
+          loading={!reportLoaded && !hasContent(report.growth)}
+          metric={buildMetric(report, "assetTurnover")}
+          trend={deriveTrend(report.growth.conclusion)}
+          cik={cik}
+          ticker={ticker}
+        />
+      ),
+    },
+    {
+      id: "risk-factors",
+      title: "Risk Factors",
+      icon: AlertTriangle,
+      content: (
+        <FinancialInsightCard
+          title="Risk Factors"
+          icon={AlertTriangle}
+          conclusion={report.riskFactors.length > 0 ? report.riskFactors.join(". ") : "No risk factors identified."}
+          evidence={[]}
+          loading={!reportLoaded && report.riskFactors.length === 0}
+          cik={cik}
+          ticker={ticker}
+        />
+      ),
+    },
+    {
+      id: "recommendation",
+      title: "Recommendation",
+      icon: Lightbulb,
+      content: (
+        <FinancialInsightCard
+          title="Recommendation"
+          icon={Lightbulb}
+          conclusion={report.recommendation.rationale}
+          evidence={[]}
+          loading={!reportLoaded}
+          cik={cik}
+          ticker={ticker}
+        />
+      ),
+    },
+  ];
+
   return (
-    <div className="mt-3 space-y-2 border-t border-border/50 pt-3">
-      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Evidence</span>
-      {evidence.map((e, i) => (
-        <div key={i} className="text-xs space-y-1 rounded-md bg-muted/50 p-3">
-          <div className="flex gap-1.5">
-            <span className="font-semibold shrink-0 text-muted-foreground">Source:</span>
-            <span>{e.source}</span>
-          </div>
-          <div className="flex gap-1.5">
-            <span className="font-semibold shrink-0 text-muted-foreground">Data:</span>
-            <span className="font-mono">{e.data}</span>
-          </div>
-          <div className="flex gap-1.5">
-            <span className="font-semibold shrink-0 text-muted-foreground">Calculation:</span>
-            <span className="font-mono">{e.calculation}</span>
-          </div>
+    <div className="space-y-4">
+      {/* Executive Brief */}
+      {reportLoaded && <ExecutiveBrief report={report} />}
+
+      {/* Strengths & Weaknesses */}
+      {(reportLoaded || report.strengths.length > 0 || report.weaknesses.length > 0) && (
+        <div className="px-4 py-2 space-y-2">
+          {report.strengths.map((s, i) => (
+            <FinancialInsightCard
+              key={`strength-${i}`}
+              title={`Strength ${i + 1}`}
+              icon={Zap}
+              conclusion={s.conclusion}
+              evidence={s.evidence}
+              loading={!reportLoaded && !s.conclusion}
+              trend="up"
+              confidence={0.85}
+              cik={cik}
+              ticker={ticker}
+            />
+          ))}
+          {report.weaknesses.map((w, i) => (
+            <FinancialInsightCard
+              key={`weakness-${i}`}
+              title={`Weakness ${i + 1}`}
+              icon={Frown}
+              conclusion={w.conclusion}
+              evidence={w.evidence}
+              loading={!reportLoaded && !w.conclusion}
+              trend="down"
+              confidence={0.7}
+              cik={cik}
+              ticker={ticker}
+            />
+          ))}
         </div>
-      ))}
+      )}
+
+      {/* Report Sections Accordion */}
+      <Accordion items={sections} allowMultiple />
     </div>
   );
 }
 
-function InsightCard({
-  icon: Icon,
-  title,
-  insight,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  insight: Insight;
-}) {
-  const loaded = hasInsight(insight);
+function Zap({ className }: { className?: string }) {
   return (
-    <Card className={cn(loaded && "animate-fade-in")}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Icon className="size-4 text-muted-foreground" />
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {loaded ? (
-          <>
-            <p className="text-sm leading-relaxed">{insight.conclusion}</p>
-            <EvidenceList evidence={insight.evidence} />
-          </>
-        ) : (
-          <Skeleton lines={3} />
-        )}
-      </CardContent>
-    </Card>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+    </svg>
   );
 }
 
-function RatioRow({ label, value, interp }: { label: string; value: string; interp: string }) {
+function Frown({ className }: { className?: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-2 border-b border-border/50 last:border-0">
-      <span className="text-sm font-medium">{label}</span>
-      <div className="text-right">
-        <span className="text-sm font-mono font-semibold">{value}</span>
-        <span className="block text-xs text-muted-foreground">{interp}</span>
-      </div>
-    </div>
-  );
-}
-
-function StrengthWeaknessList({
-  items,
-  variant,
-}: {
-  items: Insight[];
-  variant: "strength" | "weakness";
-}) {
-  const colors = variant === "strength"
-    ? { dot: "bg-emerald-500", border: "border-emerald-500/20" }
-    : { dot: "bg-red-500", border: "border-red-500/20" };
-
-  if (!items.length) {
-    return (
-      <Card>
-        <CardContent className="p-6">
-          <p className="text-sm text-muted-foreground italic">
-            No {variant}s were identified from the available data.
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      {items.map((item, i) => (
-        <div key={i} className={cn("rounded-lg border p-4", colors.border)}>
-          <div className="flex items-start gap-2">
-            <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", colors.dot)} />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm">{item.conclusion}</p>
-              <EvidenceList evidence={item.evidence} />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function ReportViewer({ ticker, report }: { ticker: string; report: AgentReport }) {
-  const rec = recConfig[report.recommendation.verdict] ?? recConfig.hold;
-  const confidenceScore = report.confidenceScore.score;
-
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div>
-              <CardTitle className="text-xl">
-                {report.ticker ?? ticker.toUpperCase()} — Financial Analysis Report
-              </CardTitle>
-              <p className="text-sm text-muted-foreground mt-1">
-                {report.company}
-                {report.filingDate !== "Unknown" && (
-                  <span className="ml-3">· Filing date: {report.filingDate}</span>
-                )}
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <span className={cn("text-xs font-semibold tracking-widest uppercase rounded-full px-3 py-1 ring-1", rec.classes)}>
-                {rec.label}
-              </span>
-              <div className={cn("text-sm font-semibold", scoreColor(confidenceScore))}>
-                {Math.round(confidenceScore * 100)}% confidence
-              </div>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-
-      {/* Company Snapshot + Executive Summary */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building2 className="size-4 text-muted-foreground" />
-              Company Snapshot
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {report.companySnapshot ? (
-              <p className="text-sm leading-relaxed animate-fade-in">{report.companySnapshot}</p>
-            ) : (
-              <Skeleton lines={4} />
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="size-4 text-muted-foreground" />
-              Executive Summary
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {report.executiveSummary ? (
-              <p className="text-sm leading-relaxed animate-fade-in">{report.executiveSummary}</p>
-            ) : (
-              <Skeleton lines={3} />
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Analysis Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <InsightCard icon={TrendingUp} title="Revenue Analysis" insight={report.revenueAnalysis} />
-        <InsightCard icon={DollarSign} title="Profitability" insight={report.profitability} />
-        <InsightCard icon={Droplets} title="Liquidity" insight={report.liquidity} />
-        <InsightCard icon={Scale} title="Debt Analysis" insight={report.debtAnalysis} />
-        <InsightCard icon={TrendingDown} title="Growth" insight={report.growth} />
-
-        {/* Business Overview — full width */}
-        <div className="lg:col-span-2">
-          <InsightCard icon={BarChart3} title="Business Overview" insight={report.businessOverview} />
-        </div>
-      </div>
-
-      {/* Risk Factors */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="size-4 text-muted-foreground" />
-            Risk Factors
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {report.riskFactors.length > 0 ? (
-            <ul className="space-y-1.5 animate-fade-in">
-              {report.riskFactors.map((r, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm">
-                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-500" />
-                  <span>{r}</span>
-                </li>
-              ))}
-            </ul>
-          ) : report.executiveSummary ? (
-            <p className="text-sm text-muted-foreground italic">No risk factors were identified.</p>
-          ) : (
-            <Skeleton lines={4} />
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Key Ratios */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Gauge className="size-4 text-muted-foreground" />
-            Key Financial Ratios
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {Object.keys(report.keyRatios).length > 0 ? (
-            <div className="animate-fade-in">
-              {Object.entries(report.keyRatios).map(([key, ratio]) => (
-                <RatioRow key={key} label={key} value={ratio.value} interp={ratio.interpretation} />
-              ))}
-            </div>
-          ) : report.executiveSummary ? (
-            <p className="text-sm text-muted-foreground italic">
-              No ratio data was extracted from the filing.
-            </p>
-          ) : (
-            <Skeleton lines={3} />
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Strengths + Weaknesses */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Zap className="size-4 text-muted-foreground" />
-              Strengths
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {report.strengths.length > 0 ? (
-              <div className="animate-fade-in">
-                <StrengthWeaknessList items={report.strengths} variant="strength" />
-              </div>
-            ) : report.executiveSummary ? (
-              <StrengthWeaknessList items={[]} variant="strength" />
-            ) : (
-              <Skeleton lines={4} />
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Frown className="size-4 text-muted-foreground" />
-              Weaknesses
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <StrengthWeaknessList items={report.weaknesses} variant="weakness" />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recommendation + Confidence */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Lightbulb className="size-4 text-muted-foreground" />
-              Recommendation
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center gap-3">
-              <span className={cn("text-sm font-bold tracking-widest uppercase rounded-md px-3 py-1.5 ring-1", rec.classes)}>
-                {rec.label}
-              </span>
-            </div>
-            <p className="text-sm leading-relaxed">{report.recommendation.rationale}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Target className="size-4 text-muted-foreground" />
-              Confidence Score
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Confidence</span>
-                <span className={cn("font-semibold tabular-nums", scoreColor(confidenceScore))}>
-                  {Math.round(confidenceScore * 100)}%
-                </span>
-              </div>
-              <div className="h-2 rounded-full bg-muted overflow-hidden">
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-all",
-                    confidenceScore >= 0.7 ? "bg-emerald-500" : confidenceScore >= 0.4 ? "bg-amber-500" : "bg-red-500",
-                  )}
-                  style={{ width: `${confidenceScore * 100}%` }}
-                />
-              </div>
-            </div>
-            <p className="text-sm leading-relaxed">{report.confidenceScore.reasoning}</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Evidence Library */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Library className="size-4 text-muted-foreground" />
-            Evidence Summary
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {(() => {
-            const allInsights: [string, Insight][] = [
-              ["Business Overview", report.businessOverview],
-              ["Revenue Analysis", report.revenueAnalysis],
-              ["Profitability", report.profitability],
-              ["Liquidity", report.liquidity],
-              ["Debt Analysis", report.debtAnalysis],
-              ["Growth", report.growth],
-              ...report.strengths.map((s, i) => [`Strength ${i + 1}`, s] as [string, Insight]),
-              ...report.weaknesses.map((w, i) => [`Weakness ${i + 1}`, w] as [string, Insight]),
-            ];
-
-            const withEvidence = allInsights.filter(([, i]) => i.evidence?.length > 0);
-            const missingEvidence = allInsights.filter(([, i]) => !i.evidence?.length);
-
-            return (
-              <div className="space-y-6">
-                {withEvidence.length > 0 && (
-                  <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Sections with evidence ({withEvidence.length})
-                    </span>
-                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {withEvidence.map(([label, insight]) => (
-                        <div key={label} className="rounded-md bg-muted/50 p-3 text-xs space-y-1.5">
-                          <span className="font-semibold">{label}</span>
-                          <EvidenceList evidence={insight.evidence} />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {missingEvidence.length > 0 && (
-                  <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Sections without evidence ({missingEvidence.length})
-                    </span>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {missingEvidence.map(([label]) => (
-                        <span key={label} className="rounded-md bg-muted/30 px-2 py-1 text-xs text-muted-foreground">
-                          {label}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-        </CardContent>
-      </Card>
-    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M16 16s-1.5-2-4-2-4 2-4 2" />
+      <line x1="9" y1="9" x2="9.01" y2="9" />
+      <line x1="15" y1="9" x2="15.01" y2="9" />
+    </svg>
   );
 }
