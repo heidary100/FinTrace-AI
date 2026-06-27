@@ -1,58 +1,76 @@
-import { Database, BarChart3, FileSearch, Shield } from "lucide-react";
+import { Database, FileSearch, BarChart3, FileText } from "lucide-react";
 
-const FEATURES = [
-  { icon: Database, label: "SEC EDGAR Integration" },
-  { icon: BarChart3, label: "Automated Ratio Analysis" },
-  { icon: FileSearch, label: "XBRL Fact Extraction" },
-  { icon: Shield, label: "Every Conclusion Cited" },
+const METRICS = [
+  { icon: Database, label: "SEC EDGAR Source" },
+  { icon: FileSearch, label: "XBRL Extraction" },
+  { icon: BarChart3, label: "Quantitative Analysis" },
+  { icon: FileText, label: "Cited Reports" },
 ];
 
 export function LandingHero() {
   return (
-    <section className="relative flex flex-col items-center px-6 pt-28 pb-20 sm:pt-36 sm:pb-28 animate-fade-in-up">
-      {/* Ambient glow */}
-      <div
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[450px] rounded-full blur-3xl opacity-[0.10] pointer-events-none"
-        style={{ background: "radial-gradient(circle, oklch(0.50 0.15 264) 0%, transparent 70%)" }}
-      />
+    <section className="relative flex flex-col items-center px-6 pt-32 pb-28 sm:pt-44 sm:pb-36 overflow-hidden">
+      {/* Animated ambient gradient */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div
+          className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] rounded-full blur-3xl opacity-[0.08] animate-pulse"
+          style={{
+            background:
+              "radial-gradient(circle, oklch(0.55 0.15 264) 0%, oklch(0.45 0.10 240) 40%, transparent 70%)",
+            animationDuration: "8s",
+          }}
+        />
+        <div
+          className="absolute bottom-1/4 right-1/4 w-[600px] h-[400px] rounded-full blur-3xl opacity-[0.05] animate-pulse"
+          style={{
+            background:
+              "radial-gradient(circle, oklch(0.50 0.12 200) 0%, transparent 60%)",
+            animationDuration: "12s",
+            animationDelay: "2s",
+          }}
+        />
+      </div>
 
-      <div className="relative max-w-3xl mx-auto text-center space-y-8 w-full">
+      <div className="relative max-w-4xl mx-auto text-center space-y-10 w-full">
         {/* Badge */}
-        <span className="inline-flex items-center gap-2 rounded-full border border-border/40 bg-card/30 px-4 py-1.5 text-xs font-medium text-muted-foreground/70 backdrop-blur-sm tracking-wide">
-          <span className="size-1.5 rounded-full bg-emerald-500/70" />
-          University AI Lab · Research Prototype
+        <span className="inline-flex items-center gap-2 rounded-full border border-border/30 bg-card/20 px-4 py-1.5 text-xs font-medium text-muted-foreground/60 tracking-wide backdrop-blur-sm">
+          <span className="size-1.5 rounded-full bg-emerald-500/60" />
+          Autonomous Financial Intelligence · Research Prototype
         </span>
 
-        {/* Name */}
-        <h1 className="text-hero text-foreground tracking-tight">
-          FinTrace<span className="text-muted-foreground/40 font-light"> AI</span>
+        {/* Headline */}
+        <h1 className="text-5xl sm:text-6xl lg:text-7xl font-serif font-semibold tracking-tight text-foreground/90 leading-[1.05]">
+          Evidence-Based
+          <br />
+          Financial Intelligence
         </h1>
 
-        {/* Tagline */}
-        <p className="text-lg sm:text-xl text-foreground/70 font-light max-w-2xl mx-auto leading-relaxed tracking-wide">
-          Evidence-Based Autonomous Financial Intelligence
+        {/* Subtitle */}
+        <p className="text-base sm:text-lg text-muted-foreground/60 max-w-3xl mx-auto leading-relaxed font-light tracking-wide">
+          FinTrace AI autonomously retrieves SEC regulatory filings, extracts structured
+          financial data, performs quantitative financial analysis, and produces transparent
+          AI-generated research supported by verifiable evidence.
         </p>
 
-        {/* Description */}
-        <p className="text-sm text-muted-foreground/60 max-w-2xl mx-auto leading-relaxed">
-          An autonomous financial intelligence platform that retrieves SEC regulatory filings,
-          extracts structured financial information, performs quantitative analysis, and generates
-          transparent, evidence-backed research reports. Every conclusion is traceable to its
-          source data on the SEC EDGAR system.
-        </p>
-
-        {/* Feature badges */}
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
-          {FEATURES.map(({ icon: Icon, label }) => (
+        {/* Metrics row */}
+        <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+          {METRICS.map(({ icon: Icon, label }) => (
             <div
               key={label}
-              className="inline-flex items-center gap-2 rounded-lg border border-border/30 bg-card/20 px-3.5 py-2 text-xs text-muted-foreground/60"
+              className="inline-flex items-center gap-2.5 rounded-xl border border-border/20 bg-card/15 px-4 py-2.5 text-sm text-muted-foreground/50"
             >
-              <Icon className="size-3.5 text-muted-foreground/40" />
+              <Icon className="size-4 text-muted-foreground/35" />
               {label}
             </div>
           ))}
         </div>
+
+        {/* Research note */}
+        <p className="text-xs text-muted-foreground/30 pt-4 max-w-lg mx-auto leading-relaxed">
+          A research prototype by [University] AI Lab investigating autonomous,
+          transparent, and reproducible financial analysis through structured
+          data retrieval and computational reasoning.
+        </p>
       </div>
     </section>
   );

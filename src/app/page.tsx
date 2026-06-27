@@ -1,11 +1,23 @@
-import { LandingHero, ExplanationSection, HeroSection } from "@/features/landing";
+import {
+  LandingHero,
+  ProblemStatement,
+  HowItWorks,
+  ResearchContributions,
+  HeroSection,
+  TechPipeline,
+  ResearchDisclaimer,
+} from "@/features/landing";
 
 export default function Home() {
   return (
     <>
       <LandingHero />
-      <ExplanationSection />
+      <ProblemStatement />
+      <HowItWorks />
+      <ResearchContributions />
       <HeroSection />
+      <TechPipeline />
+      <ResearchDisclaimer />
     </>
   );
 }
