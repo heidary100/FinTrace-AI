@@ -171,7 +171,7 @@ export function FinancialIntelligenceWorkspace({
             <div className="p-4 space-y-6">
               <div>
                 <h3 className={sectionLabel("Methodology")}>Methodology</h3>
-                <MethodologyPanel steps={steps} loading={loading} />
+                <MethodologyPanel />
               </div>
               <div>
                 <h3 className={sectionLabel("Analysis Provenance")}>Analysis Provenance</h3>

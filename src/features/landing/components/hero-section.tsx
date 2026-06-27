@@ -14,7 +14,6 @@ import { CompanyGrid } from "./company-grid";
 import { ReportViewer } from "@/features/report-viewer";
 import { Badge } from "@/components/ui/badge";
 import { Dialog } from "@/components/ui/dialog";
-import { MethodologyPanel } from "@/components/ui/methodology-panel";
 import { FinancialIntelligenceWorkspace } from "@/components/ui/financial-intelligence-workspace";
 
 function makeEmptyReport(ticker: string): AgentReport {
