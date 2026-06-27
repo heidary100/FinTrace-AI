@@ -7,9 +7,9 @@ import { ResearchMetrics } from "@/components/ui/research-metrics";
 import { ExecutiveBrief } from "@/components/ui/executive-brief";
 import { FinancialHealthSummary } from "@/components/ui/financial-health-summary";
 import { EvidenceExplorer } from "@/components/ui/evidence-explorer";
+import { ConfidenceAssessment } from "@/components/ui/confidence-assessment";
 import { AnalysisProvenance } from "@/components/ui/analysis-provenance";
 import { MethodologyPanel } from "@/components/ui/methodology-panel";
-import { cn } from "@/lib/utils";
 import { useState } from "react";
 import type { ActivityStep } from "@/types/agent-activity";
 import type { ToolInvocationEvent } from "@/agents/financial-agent";
@@ -193,33 +193,7 @@ export function FinancialIntelligenceWorkspace({
               <div>
                 <h3 className={sectionLabel("Confidence Assessment")}>Confidence Assessment</h3>
                 {report ? (
-                  <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-foreground/70">Overall Confidence</span>
-                      <span className={cn(
-                        "text-sm font-mono font-semibold",
-                        report.confidenceScore.score >= 0.7 ? "text-emerald-400" :
-                        report.confidenceScore.score >= 0.4 ? "text-amber-400" : "text-red-400",
-                      )}>
-                        {Math.round(report.confidenceScore.score * 100)}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-white/[0.03] overflow-hidden">
-                      <div
-                        className={cn(
-                          "h-full rounded-full transition-all",
-                          report.confidenceScore.score >= 0.7 ? "bg-emerald-500" :
-                          report.confidenceScore.score >= 0.4 ? "bg-amber-500" : "bg-red-500",
-                        )}
-                        style={{ width: `${report.confidenceScore.score * 100}%` }}
-                      />
-                    </div>
-                    {report.confidenceScore.reasoning && (
-                      <p className="text-xs text-muted-foreground/50 leading-relaxed">
-                        {report.confidenceScore.reasoning}
-                      </p>
-                    )}
-                  </div>
+                  <ConfidenceAssessment report={report} />
                 ) : (
                   <div className="flex items-center justify-center py-8">
                     <p className="text-xs text-muted-foreground/40 italic">No confidence data available.</p>
