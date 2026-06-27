@@ -225,6 +225,7 @@ export function EvidenceDrawer({ open, onClose, evidence, cik, ticker }: Evidenc
           <button
             onClick={onClose}
             className="p-1.5 rounded-md hover:bg-white/[0.06] transition-colors text-muted-foreground/50 hover:text-foreground/70"
+            aria-label="Close evidence drawer"
           >
             <X className="size-4" />
           </button>

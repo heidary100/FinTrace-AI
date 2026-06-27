@@ -61,16 +61,16 @@ function buildCitationText(evidence: Evidence, ticker?: string): string {
 
 function SkeletonCard() {
   return (
-    <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] overflow-hidden animate-pulse">
+    <div className="rounded-lg border border-white/[0.04] bg-white/[0.01] overflow-hidden">
       <div className="p-3.5 space-y-3">
         <div className="flex items-center gap-2">
-          <div className="size-4 rounded bg-white/[0.06]" />
-          <div className="h-3 rounded bg-white/[0.06] w-32" />
+          <div className="size-4 rounded animate-skeleton bg-white/[0.06]" />
+          <div className="h-3 w-32 rounded animate-skeleton bg-white/[0.06]" />
         </div>
         <div className="space-y-2 pl-6">
-          <div className="h-2 rounded bg-white/[0.06]" style={{ width: "90%" }} />
-          <div className="h-2 rounded bg-white/[0.06]" style={{ width: "75%" }} />
-          <div className="h-2 rounded bg-white/[0.06]" style={{ width: "60%" }} />
+          <div className="h-2 rounded animate-skeleton bg-white/[0.06]" style={{ width: "90%" }} />
+          <div className="h-2 rounded animate-skeleton bg-white/[0.06]" style={{ width: "75%" }} />
+          <div className="h-2 rounded animate-skeleton bg-white/[0.06]" style={{ width: "60%" }} />
         </div>
       </div>
     </div>

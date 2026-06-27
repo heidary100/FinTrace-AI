@@ -459,15 +459,15 @@ function StageCard({ stage, loading }: { stage: ProvenanceStage; loading?: boole
 
 function SkeletonProvenance() {
   return (
-    <div className="space-y-2 animate-pulse">
+    <div className="space-y-2">
       {[1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 flex items-center gap-3">
-          <div className="size-8 rounded-full bg-white/[0.06]" />
-          <div className="flex-1 space-y-1">
-            <div className="h-3 rounded bg-white/[0.06] w-24" />
-            <div className="h-2 rounded bg-white/[0.06] w-48" />
+        <div key={i} className="rounded-xl border border-white/[0.04] bg-white/[0.01] p-3 flex items-center gap-3">
+          <div className="size-8 rounded-full animate-skeleton bg-white/[0.06]" />
+          <div className="flex-1 space-y-1.5">
+            <div className="h-3 w-24 rounded animate-skeleton bg-white/[0.06]" />
+            <div className="h-2 w-56 rounded animate-skeleton bg-white/[0.06]" />
           </div>
-          <div className="h-3 rounded bg-white/[0.06] w-12" />
+          <div className="h-3 w-12 rounded animate-skeleton bg-white/[0.06]" />
         </div>
       ))}
     </div>

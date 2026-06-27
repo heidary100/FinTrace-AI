@@ -63,9 +63,10 @@ function TabsTrigger({ children, value, className }: TabsTriggerProps) {
     <button
       onClick={() => ctx?.onValueChange?.(value)}
       className={cn(
-        "px-4 py-2 text-sm font-medium transition-colors",
+        "relative px-4 py-2.5 text-sm font-medium transition-colors duration-200",
+        "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:rounded-md",
         isActive
-          ? "text-foreground/90 border-b-2 border-primary"
+          ? "text-foreground/90 after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:bg-primary after:rounded-full after:origin-center after:transition-transform after:duration-200"
           : "text-muted-foreground/40 hover:text-foreground/60",
         className,
       )}
@@ -80,7 +81,7 @@ function TabsContent({ children, value, className }: TabsContentProps) {
   if (ctx?.value !== value) return null;
 
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn("w-full animate-tab-enter", className)}>
       {children}
     </div>
   );

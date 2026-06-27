@@ -28,7 +28,10 @@ export function Dialog({ open, onClose, title, description, children, className 
           "transition-all duration-200",
           className,
         )}>
-          <BaseDialog.Close className="absolute top-4 right-4 z-20 flex size-8 items-center justify-center rounded-full bg-muted/50 text-muted-foreground hover:bg-muted/80 transition-colors">
+          <BaseDialog.Close
+            className="absolute top-4 right-4 z-20 flex size-8 items-center justify-center rounded-full bg-muted/50 text-muted-foreground hover:bg-muted/80 transition-colors duration-200"
+            aria-label="Close dialog"
+          >
             <X className="size-4" />
           </BaseDialog.Close>
           {title && <BaseDialog.Title className="sr-only">{title}</BaseDialog.Title>}

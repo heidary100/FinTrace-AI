@@ -423,18 +423,18 @@ function SectionGroup({
 
 function SkeletonExplorer() {
   return (
-    <div className="space-y-4 animate-pulse">
+    <div className="space-y-4">
       <div className="flex items-center gap-3 px-1">
-        <div className="size-4 rounded bg-white/[0.06]" />
-        <div className="h-3 rounded bg-white/[0.06] w-40" />
+        <div className="size-4 rounded animate-skeleton bg-white/[0.06]" />
+        <div className="h-3 w-40 rounded animate-skeleton bg-white/[0.06]" />
       </div>
       {[1, 2, 3].map((i) => (
-        <div key={i} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-3">
+        <div key={i} className="rounded-xl border border-white/[0.04] bg-white/[0.01] p-4 space-y-3">
           <div className="flex items-center gap-3">
-            <div className="size-7 rounded-md bg-white/[0.06]" />
-            <div className="space-y-1">
-              <div className="h-3 rounded bg-white/[0.06] w-28" />
-              <div className="h-2 rounded bg-white/[0.06] w-20" />
+            <div className="size-7 rounded-md animate-skeleton bg-white/[0.06]" />
+            <div className="space-y-1.5">
+              <div className="h-3 w-28 rounded animate-skeleton bg-white/[0.06]" />
+              <div className="h-2 w-20 rounded animate-skeleton bg-white/[0.06]" />
             </div>
           </div>
         </div>
@@ -490,21 +490,22 @@ export function EvidenceExplorer({ report, cik, ticker, loading }: EvidenceExplo
 
       {/* ── Search ────────────────────────────── */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3 text-muted-foreground/30" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground/30" />
         <input
           type="text"
-          placeholder="Search evidence by concept, value, filing type, or section..."
+          placeholder="Search by XBRL concept, value, filing type, or section name..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full h-8 pl-8 pr-3 rounded-lg border border-white/[0.06] bg-white/[0.02] text-xs text-foreground/70 placeholder:text-muted-foreground/30 focus:outline-none focus:border-white/[0.12] focus:bg-white/[0.03] transition-colors"
+          className="w-full h-9 pl-9 pr-3 rounded-lg border border-white/[0.06] bg-white/[0.02] text-sm text-foreground/70 placeholder:text-muted-foreground/30 focus:outline-none focus:border-white/[0.12] focus:bg-white/[0.03] transition-colors duration-200"
         />
       </div>
 
       {/* ── Sections ──────────────────────────── */}
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16">
-          <Search className="size-8 text-muted-foreground/20 mb-3" />
-          <p className="text-xs text-muted-foreground/40">No evidence matches your search.</p>
+        <div className="flex flex-col items-center justify-center py-20">
+          <Search className="size-8 text-muted-foreground/15 mb-4" />
+          <p className="text-sm text-muted-foreground/40">No evidence matches your search criteria.</p>
+          <p className="text-xs text-muted-foreground/25 mt-1">Try a different XBRL concept name or filing type.</p>
         </div>
       ) : (
         <div className="space-y-2">

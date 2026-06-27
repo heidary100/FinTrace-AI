@@ -42,10 +42,11 @@ export function CompanyCard({ company, onSelect, disabled = false, isSelected = 
       disabled={disabled}
       className={cn(
         "glass-card group relative flex flex-col text-left p-5",
-        "transition-all duration-300",
-        "hover:shadow-xl hover:-translate-y-1 hover:scale-[1.02]",
+        "transition-transform transition-shadow transition-colors duration-300 ease-out",
+        "hover:shadow-xl hover:-translate-y-1",
         "active:scale-[0.99] active:translate-y-0",
         "disabled:opacity-50 disabled:pointer-events-none disabled:hover:scale-100 disabled:hover:translate-y-0",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/30",
         tier.glow,
         isSelected
           ? cn("border-primary/40 ring-1 bg-primary/5", tier.ring)

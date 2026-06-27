@@ -37,7 +37,7 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section className="px-6 py-24 border-t border-border/20">
+    <section className="px-6 py-28 border-t border-border/20">
       <div className="max-w-5xl mx-auto">
         <div className="max-w-2xl mb-16">
           <span className="text-[11px] font-mono font-semibold tracking-[0.15em] text-muted-foreground/40 uppercase">

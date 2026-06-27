@@ -266,16 +266,16 @@ export function HeroSection() {
   return (
     <div className="flex flex-1">
       {/* Main content: Company Selection */}
-      <section className="flex flex-col flex-1 px-6 py-24 border-t border-border/30 min-w-0 dark:border-border/50">
+      <section className="flex flex-col flex-1 px-8 py-28 border-t border-border/30 min-w-0 dark:border-border/50">
         <div className="max-w-6xl mx-auto w-full">
           <div className="text-center mb-14">
             <span className="text-label">
               Company Analysis
             </span>
-            <h2 className="text-heading mt-3 text-foreground/90 dark:text-foreground/80">
+            <h2 className="text-heading mt-4 text-foreground/90 dark:text-foreground/80">
               Select a Public Company
             </h2>
-            <p className="text-body text-muted-foreground/80 dark:text-muted-foreground/60 mt-3 max-w-xl mx-auto leading-relaxed">
+            <p className="text-body-lg text-muted-foreground/70 dark:text-muted-foreground/60 mt-4 max-w-2xl mx-auto leading-relaxed">
               Select a publicly traded company to initiate an autonomous analysis. The system retrieves the latest SEC 10-K filing, extracts structured XBRL financial data, computes quantitative metrics, and produces a fully cited research report with traceable evidence.
             </p>
           </div>

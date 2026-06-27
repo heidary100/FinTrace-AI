@@ -1,6 +1,7 @@
 "use client";
 
 import { TabsRoot, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { BookOpen, AlertTriangle, Gauge } from "lucide-react";
 import { CompanyProfileCard } from "@/features/company-profile/components/company-profile-card";
 import { ExecutionTimeline } from "@/components/ui/execution-timeline";
 import { ResearchMetrics } from "@/components/ui/research-metrics";
@@ -113,19 +114,26 @@ export function FinancialIntelligenceWorkspace({
                   </div>
                 </>
               ) : loading ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="text-center">
-                    <div className="size-6 animate-spin rounded-full border-2 border-primary/30 border-t-primary/80 mx-auto mb-3" />
-                    <p className="text-xs text-muted-foreground/50">Processing analysis...</p>
-                  </div>
+                <div className="flex flex-col items-center justify-center py-16">
+                  <div className="size-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary/60 mx-auto mb-4" />
+                  <p className="text-sm text-muted-foreground/50">Processing analysis...</p>
+                  <p className="text-xs text-muted-foreground/30 mt-1">Computing ratios and generating report sections.</p>
                 </div>
               ) : error ? (
-                <div className="flex items-center justify-center py-12">
+                <div className="flex flex-col items-center justify-center py-16">
+                  <div className="size-12 rounded-full border border-red-500/10 bg-red-500/5 flex items-center justify-center mb-4">
+                    <AlertTriangle className="size-5 text-red-400/60" />
+                  </div>
                   <p className="text-sm text-red-400/70">{error}</p>
+                  <p className="text-xs text-muted-foreground/30 mt-1">The analysis pipeline encountered an error. Try selecting another company.</p>
                 </div>
               ) : (
-                <div className="flex items-center justify-center py-12">
-                  <p className="text-xs text-muted-foreground/40 italic">No analysis data available.</p>
+                <div className="flex flex-col items-center justify-center py-16">
+                  <div className="size-12 rounded-full border border-dashed border-white/[0.04] flex items-center justify-center mb-4">
+                    <BookOpen className="size-5 text-muted-foreground/20" />
+                  </div>
+                  <p className="text-sm text-muted-foreground/40">No analysis data available</p>
+                  <p className="text-xs text-muted-foreground/25 mt-1">Run an analysis on a selected company to populate this view.</p>
                 </div>
               )}
             </div>
@@ -135,34 +143,38 @@ export function FinancialIntelligenceWorkspace({
           <TabsContent value="evidence">
             <div className="p-4">
               {report ? (
-                <EvidenceExplorer
-                  report={report}
-                  cik={profile?.cik}
-                  ticker={selectedTicker ?? undefined}
-                />
-              ) : loading ? (
-                <EvidenceExplorer
-                  report={report ?? {
-                    company: "", ticker: "", filingDate: "",
-                    companySnapshot: "", executiveSummary: "",
-                    businessOverview: { conclusion: "", evidence: [] },
-                    revenueAnalysis: { conclusion: "", evidence: [] },
-                    profitability: { conclusion: "", evidence: [] },
-                    liquidity: { conclusion: "", evidence: [] },
-                    debtAnalysis: { conclusion: "", evidence: [] },
-                    growth: { conclusion: "", evidence: [] },
-                    riskFactors: [], keyRatios: {},
-                    strengths: [], weaknesses: [],
-                    recommendation: { verdict: "hold", rationale: "" },
-                    confidenceScore: { score: 0, reasoning: "" },
-                  }}
-                  loading
-                />
-              ) : (
-                <div className="flex items-center justify-center py-12">
-                  <p className="text-xs text-muted-foreground/40 italic">No evidence collected for this analysis.</p>
-                </div>
-              )}
+                  <EvidenceExplorer
+                    report={report}
+                    cik={profile?.cik}
+                    ticker={selectedTicker ?? undefined}
+                  />
+                ) : loading ? (
+                  <EvidenceExplorer
+                    report={{
+                      company: "", ticker: "", filingDate: "",
+                      companySnapshot: "", executiveSummary: "",
+                      businessOverview: { conclusion: "", evidence: [] },
+                      revenueAnalysis: { conclusion: "", evidence: [] },
+                      profitability: { conclusion: "", evidence: [] },
+                      liquidity: { conclusion: "", evidence: [] },
+                      debtAnalysis: { conclusion: "", evidence: [] },
+                      growth: { conclusion: "", evidence: [] },
+                      riskFactors: [], keyRatios: {},
+                      strengths: [], weaknesses: [],
+                      recommendation: { verdict: "hold", rationale: "" },
+                      confidenceScore: { score: 0, reasoning: "" },
+                    }}
+                    loading
+                  />
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-20">
+                    <div className="size-12 rounded-full border-2 border-dashed border-white/[0.04] flex items-center justify-center mb-4">
+                      <BookOpen className="size-5 text-muted-foreground/20" />
+                    </div>
+                    <p className="text-sm text-muted-foreground/40">No evidence collected</p>
+                    <p className="text-xs text-muted-foreground/25 mt-1">Select a company and run an analysis to populate citations.</p>
+                  </div>
+                )}
             </div>
           </TabsContent>
 
@@ -195,8 +207,12 @@ export function FinancialIntelligenceWorkspace({
                 {report ? (
                   <ConfidenceAssessment report={report} />
                 ) : (
-                  <div className="flex items-center justify-center py-8">
-                    <p className="text-xs text-muted-foreground/40 italic">No confidence data available.</p>
+                  <div className="flex flex-col items-center justify-center py-12">
+                    <div className="size-12 rounded-full border border-dashed border-white/[0.04] flex items-center justify-center mb-4">
+                      <Gauge className="size-5 text-muted-foreground/20" />
+                    </div>
+                    <p className="text-sm text-muted-foreground/40">No confidence data available</p>
+                    <p className="text-xs text-muted-foreground/25 mt-1">Confidence metrics are computed after analysis completes.</p>
                   </div>
                 )}
               </div>

@@ -21,9 +21,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FinTrace AI — Evidence-Based Autonomous Financial Intelligence",
+  title: "FinTrace — Evidence-Based Autonomous Financial Analysis",
   description:
-    "An autonomous financial intelligence platform by [University] AI Lab. Retrieves SEC filings, extracts structured financial data, performs quantitative analysis, and generates transparent evidence-backed research reports. Not a chatbot — a research-grade analysis system.",
+    "A research prototype for autonomous financial analysis. Retrieves SEC filings, extracts structured XBRL data, performs quantitative analysis, and generates transparent evidence-backed research reports with full source traceability.",
 };
 
 export default function RootLayout({
