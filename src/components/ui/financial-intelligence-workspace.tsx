@@ -91,7 +91,7 @@ export function FinancialIntelligenceWorkspace({
               {report && (
                 <div>
                   <h3 className={sectionLabel("Research Metrics")}>Research Metrics</h3>
-                  <ResearchMetrics report={report} totalDurationMs={totalDurationMs} />
+                  <ResearchMetrics report={report} steps={steps} totalDurationMs={totalDurationMs} />
                 </div>
               )}
             </div>
