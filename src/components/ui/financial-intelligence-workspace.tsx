@@ -86,7 +86,7 @@ export function FinancialIntelligenceWorkspace({
                 </div>
               )}
               <div>
-                <h3 className={sectionLabel("Mission Progress")}>Mission Progress</h3>
+                <h3 className={sectionLabel("Mission Timeline")}>Mission Timeline</h3>
                 <ExecutionTimeline steps={steps} invocations={invocations} loading={loading} />
               </div>
               {report && (
