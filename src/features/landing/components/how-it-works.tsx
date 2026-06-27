@@ -44,7 +44,7 @@ export function HowItWorks() {
             /02
           </span>
           <h2 className="text-2xl sm:text-3xl font-serif font-semibold tracking-tight text-foreground/85 mt-3">
-            How the Autonomous Pipeline Works
+            How the Pipeline Works
           </h2>
           <p className="text-sm text-muted-foreground/60 mt-4 leading-relaxed">
             FinTrace AI operates as a deterministic four-stage pipeline. Each stage consumes

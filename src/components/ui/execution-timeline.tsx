@@ -287,7 +287,7 @@ export function ExecutionTimeline({ steps, invocations, loading }: MissionTimeli
         )}>
           <div className="h-px flex-1 bg-white/[0.04]" />
           <div className="flex items-center gap-3 text-[10px] text-muted-foreground/40">
-            <span className="font-medium text-foreground/60">{completedSteps}/{steps.length} missions complete</span>
+            <span className="font-medium text-foreground/60">{completedSteps}/{steps.length} stages complete</span>
             {totalDuration > 0 && (
               <span className="font-mono tabular-nums">{formatDuration(totalDuration)} total</span>
             )}

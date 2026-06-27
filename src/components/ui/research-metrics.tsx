@@ -141,7 +141,7 @@ export function ResearchMetrics({ report, steps, totalDurationMs }: ResearchMetr
       <div className="flex items-center gap-2 px-1">
         <Sigma className="size-3 text-muted-foreground/40" />
         <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
-          AI System Evaluation
+          System Performance Metrics
         </span>
       </div>
       <div className="grid grid-cols-3 gap-2">

@@ -3,7 +3,7 @@ import { Database, FileSearch, BarChart3, FileText } from "lucide-react";
 const METRICS = [
   { icon: Database, label: "SEC EDGAR Source" },
   { icon: FileSearch, label: "XBRL Extraction" },
-  { icon: BarChart3, label: "Quantitative Analysis" },
+  { icon: BarChart3, label: "Quantitative Computation" },
   { icon: FileText, label: "Cited Reports" },
 ];
 
@@ -35,21 +35,21 @@ export function LandingHero() {
         {/* Badge */}
         <span className="inline-flex items-center gap-2 rounded-full border border-border/30 bg-card/20 px-4 py-1.5 text-xs font-medium text-muted-foreground/60 tracking-wide backdrop-blur-sm">
           <span className="size-1.5 rounded-full bg-emerald-500/60" />
-          Autonomous Financial Intelligence · Research Prototype
+          Autonomous Financial Analysis · Research Prototype
         </span>
 
         {/* Headline */}
         <h1 className="text-5xl sm:text-6xl lg:text-7xl font-serif font-semibold tracking-tight text-foreground/90 leading-[1.05]">
           Evidence-Based
           <br />
-          Financial Intelligence
+          Financial Analysis
         </h1>
 
         {/* Subtitle */}
         <p className="text-base sm:text-lg text-muted-foreground/60 max-w-3xl mx-auto leading-relaxed font-light tracking-wide">
           FinTrace AI autonomously retrieves SEC regulatory filings, extracts structured
-          financial data, performs quantitative financial analysis, and produces transparent
-          AI-generated research supported by verifiable evidence.
+          XBRL financial data, performs quantitative analysis, and produces transparent
+          research outputs supported by verifiable evidence and full source traceability.
         </p>
 
         {/* Metrics row */}
@@ -67,9 +67,9 @@ export function LandingHero() {
 
         {/* Research note */}
         <p className="text-xs text-muted-foreground/30 pt-4 max-w-lg mx-auto leading-relaxed">
-          A research prototype by [University] AI Lab investigating autonomous,
+          A research prototype investigating autonomous,
           transparent, and reproducible financial analysis through structured
-          data retrieval and computational reasoning.
+          SEC XBRL data retrieval and computational reasoning.
         </p>
       </div>
     </section>

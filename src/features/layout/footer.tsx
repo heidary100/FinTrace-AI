@@ -17,12 +17,12 @@ export function Footer() {
               <FinTraceLogo />
             </div>
             <span className="text-xs font-medium text-muted-foreground/70">
-              FinTrace AI — Evidence-Based Autonomous Financial Intelligence
+              FinTrace — Evidence-Based Autonomous Financial Analysis
             </span>
           </div>
 
           <p className="text-xs text-muted-foreground/40 text-center sm:text-right max-w-md leading-relaxed">
-            FinTrace AI is a research prototype developed by [University] AI Lab. Not financial advice. All data sourced from SEC EDGAR.
+            Research prototype. Not financial advice. All data sourced from SEC EDGAR XBRL.
           </p>
         </div>
       </div>

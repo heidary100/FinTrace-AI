@@ -3,27 +3,27 @@ import { AlertTriangle, Search, FileQuestion, Lightbulb } from "lucide-react";
 const PROBLEMS = [
   {
     icon: AlertTriangle,
-    title: "LLMs Hallucinate Financial Data",
+    title: "Language Models Generate Unverifiable Financial Output",
     description:
-      "Large language models generate plausible but factually incorrect financial figures when queried from parametric memory. Without structured retrieval, AI-generated financial analysis cannot be trusted for research or decision-making.",
+      "Large language models produce plausible-sounding financial narratives from parametric memory without structured data retrieval. Outputs cannot be independently verified against the original SEC source, limiting their utility for reproducible financial research.",
   },
   {
     icon: Search,
-    title: "Manual Analysis Is Not Reproducible",
+    title: "Manual Analysis Lacks Systematic Reproducibility",
     description:
-      "Equity research produced by human analysts is difficult to reproduce or audit systematically. Different analysts may reach different conclusions from the same data, and the reasoning chain is rarely documented in a machine-readable format.",
+      "Equity research produced by human analysts is difficult to reproduce or audit systematically. Different analysts may reach different conclusions from the same data, and the analytical reasoning chain is rarely documented in a machine-readable, structured format suitable for computational verification.",
   },
   {
     icon: FileQuestion,
-    title: "SEC Filings Are Dense and Heterogeneous",
+    title: "Regulatory Filings Are Structurally Heterogeneous",
     description:
-      "Annual 10-K filings average over 50,000 words with unstructured narrative sections, inconsistent formatting, and financial data dispersed across tables, footnotes, and management commentary. Extracting structured information requires significant domain expertise.",
+      "Annual 10-K filings average over 50,000 words with unstructured narrative sections, inconsistent formatting conventions, and financial data dispersed across tables, footnotes, and management discussion. Systematic extraction of structured financial information requires domain expertise and multi-tag taxonomy resolution.",
   },
   {
     icon: Lightbulb,
-    title: "No Standard Bridge Between Raw Data and Analysis",
+    title: "No Standardized Bridge Between Raw XBRL and Analysis",
     description:
-      "There is no widely adopted framework that connects raw SEC XBRL data to computed financial metrics to natural language analysis in a fully transparent, auditable pipeline. Existing tools require manual data entry or rely on opaque proprietary models.",
+      "There is no widely adopted framework that connects raw SEC XBRL taxonomy data to computed financial metrics to natural language analysis in a fully transparent, auditable pipeline. Existing approaches require manual data entry, depend on proprietary models, or lack source traceability for generated conclusions.",
   },
 ];
 
@@ -36,7 +36,7 @@ export function ProblemStatement() {
             /01
           </span>
           <h2 className="text-2xl sm:text-3xl font-serif font-semibold tracking-tight text-foreground/85 mt-3">
-            Limitations of Existing Approaches
+            Limitations of Existing Financial Analysis Methods
           </h2>
           <p className="text-sm text-muted-foreground/60 mt-4 leading-relaxed">
             Current methods for AI-powered financial analysis suffer from fundamental

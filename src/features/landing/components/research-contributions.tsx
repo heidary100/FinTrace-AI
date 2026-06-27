@@ -10,17 +10,17 @@ const CONTRIBUTIONS = [
   },
   {
     icon: Shield,
-    title: "Verifiable Evidence Citation",
+    title: "Verifiable Source Citation",
     description:
-      "Every financial figure in every report is linked to its source SEC XBRL concept, fiscal period, and filing metadata. Citations include direct links to the SEC EDGAR system, enabling independent verification of all data points.",
+      "Every financial figure in every report links to its source SEC XBRL concept, fiscal period, and filing metadata. Citations include direct references to the SEC EDGAR system, enabling independent verification of all data points.",
     citation: "Transparent methodology",
   },
   {
     icon: Gauge,
     title: "Objective Confidence Scoring",
     description:
-      "Confidence scores are computed deterministically from data completeness — the proportion of core financial fields successfully extracted. This replaces subjective LLM self-assessment with a measurable, reproducible quality metric.",
-    citation: "Data-driven quality assessment",
+      "Confidence scores are computed deterministically from data completeness — the proportion of core financial fields successfully extracted from SEC XBRL. This replaces subjective assessment with a measurable, reproducible quality metric derived from regulatory data availability.",
+    citation: "Data-driven confidence assessment",
   },
   {
     icon: BookOpen,
@@ -43,9 +43,9 @@ export function ResearchContributions() {
             Research Contributions
           </h2>
           <p className="text-sm text-muted-foreground/60 mt-4 leading-relaxed">
-            FinTrace AI introduces several methodological contributions to the field of
+            FinTrace introduces several methodological contributions to the field of
             autonomous financial analysis, each addressing specific limitations of existing
-            approaches to AI-generated financial research.
+            approaches to computational financial research.
           </p>
         </div>
 

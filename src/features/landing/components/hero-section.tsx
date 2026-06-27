@@ -270,13 +270,13 @@ export function HeroSection() {
         <div className="max-w-6xl mx-auto w-full">
           <div className="text-center mb-14">
             <span className="text-label">
-              Security Analysis
+              Company Analysis
             </span>
             <h2 className="text-heading mt-3 text-foreground/90 dark:text-foreground/80">
-              Select a Company
+              Select a Public Company
             </h2>
             <p className="text-body text-muted-foreground/80 dark:text-muted-foreground/60 mt-3 max-w-xl mx-auto leading-relaxed">
-              Select a publicly traded company to initiate an autonomous analysis. FinTrace AI will retrieve the latest SEC 10-K filing, extract structured financial data, compute quantitative metrics, and produce a fully cited research report.
+              Select a publicly traded company to initiate an autonomous analysis. The system retrieves the latest SEC 10-K filing, extracts structured XBRL financial data, computes quantitative metrics, and produces a fully cited research report with traceable evidence.
             </p>
           </div>
 
@@ -363,7 +363,7 @@ export function HeroSection() {
                   ) : (
                     <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60">
                       <span className="size-2 rounded-full bg-muted-foreground/30" />
-                      Idle
+                      Ready
                     </div>
                   )}
                 </div>

@@ -21,8 +21,8 @@ export function TechPipeline() {
           </h2>
           <p className="text-sm text-muted-foreground/60 mt-4 leading-relaxed">
             The analysis pipeline consists of five sequential stages, each producing structured
-            data that flows to the next. The pipeline is fully observable — the state at each
-            stage can be inspected independently.
+            data consumed by the next. The pipeline is fully observable — the intermediate state
+            at each stage can be inspected independently.
           </p>
         </div>
 

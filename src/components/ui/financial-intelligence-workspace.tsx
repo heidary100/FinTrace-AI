@@ -91,7 +91,7 @@ export function FinancialIntelligenceWorkspace({
               </div>
               {report && (
                 <div>
-                  <h3 className={sectionLabel("Research Metrics")}>Research Metrics</h3>
+                  <h3 className={sectionLabel("Pipeline Metrics")}>Pipeline Metrics</h3>
                   <ResearchMetrics report={report} steps={steps} totalDurationMs={totalDurationMs} />
                 </div>
               )}
@@ -116,7 +116,7 @@ export function FinancialIntelligenceWorkspace({
                 <div className="flex items-center justify-center py-12">
                   <div className="text-center">
                     <div className="size-6 animate-spin rounded-full border-2 border-primary/30 border-t-primary/80 mx-auto mb-3" />
-                    <p className="text-xs text-muted-foreground/50">Generating analysis...</p>
+                    <p className="text-xs text-muted-foreground/50">Processing analysis...</p>
                   </div>
                 </div>
               ) : error ? (
@@ -204,7 +204,7 @@ export function FinancialIntelligenceWorkspace({
                 <h3 className={sectionLabel("Research Notes")}>Research Notes</h3>
                 <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-4 space-y-2">
                   <p className="text-xs text-muted-foreground/50 leading-relaxed">
-                    Analysis conducted using the FinTrace AI autonomous financial intelligence system.
+                    Analysis conducted via the FinTrace autonomous financial analysis pipeline.
                     All financial data sourced from SEC EDGAR via the Company Facts XBRL API.
                   </p>
                   {report && (

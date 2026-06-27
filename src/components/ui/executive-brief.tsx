@@ -203,7 +203,7 @@ export function ExecutiveBrief({ report, totalDurationMs }: ExecutiveBriefProps)
           Executive Brief
         </span>
         <span className="text-[10px] text-muted-foreground/30 ml-auto">
-          Summary of all metrics
+          Aggregate metrics summary
         </span>
       </div>
 

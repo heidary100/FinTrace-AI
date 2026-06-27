@@ -24,7 +24,7 @@ export function Header() {
 
         <div className="flex items-center gap-6">
           <span className="hidden sm:inline text-xs text-muted-foreground/60 font-medium tracking-wide">
-            Evidence-Based Autonomous Financial Intelligence
+            Evidence-Based Autonomous Financial Intelligence — Research Prototype
           </span>
         </div>
       </nav>
