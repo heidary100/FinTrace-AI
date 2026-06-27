@@ -7,6 +7,7 @@ import { ResearchMetrics } from "@/components/ui/research-metrics";
 import { ExecutiveBrief } from "@/components/ui/executive-brief";
 import { FinancialHealthSummary } from "@/components/ui/financial-health-summary";
 import { EvidenceExplorer } from "@/components/ui/evidence-explorer";
+import { AnalysisProvenance } from "@/components/ui/analysis-provenance";
 import { MethodologyPanel } from "@/components/ui/methodology-panel";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -174,19 +175,14 @@ export function FinancialIntelligenceWorkspace({
               </div>
               <div>
                 <h3 className={sectionLabel("Analysis Provenance")}>Analysis Provenance</h3>
-                <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-4 space-y-2">
-                  {invocations.length > 0 && (
-                    <Row label="Tool Invocations" value={String(invocations.length)} />
-                  )}
-                  {steps.length > 0 && (
-                    <Row label="Pipeline Stages" value={String(steps.length)} />
-                  )}
-                  <Row
-                    label="Execution Time"
-                    value={totalDurationMs < 1000 ? `${totalDurationMs}ms` : `${(totalDurationMs / 1000).toFixed(1)}s`}
-                  />
-                  <Row label="Data Source" value="SEC EDGAR XBRL API" />
-                </div>
+                <AnalysisProvenance
+                  steps={steps}
+                  invocations={invocations}
+                  report={report}
+                  ticker={selectedTicker ?? ""}
+                  totalDurationMs={totalDurationMs}
+                  loading={loading}
+                />
               </div>
             </div>
           </TabsContent>
@@ -248,15 +244,6 @@ export function FinancialIntelligenceWorkspace({
           </TabsContent>
         </div>
       </TabsRoot>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between text-xs text-muted-foreground/50">
-      <span>{label}</span>
-      <span className="font-mono">{value}</span>
     </div>
   );
 }
