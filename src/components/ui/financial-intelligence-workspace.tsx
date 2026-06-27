@@ -6,7 +6,7 @@ import { ExecutionTimeline } from "@/components/ui/execution-timeline";
 import { ResearchMetrics } from "@/components/ui/research-metrics";
 import { ExecutiveBrief } from "@/components/ui/executive-brief";
 import { FinancialHealthSummary } from "@/components/ui/financial-health-summary";
-import { EvidenceBackedInsight } from "@/components/ui/evidence-backed-insight";
+import { EvidenceExplorer } from "@/components/ui/evidence-explorer";
 import { MethodologyPanel } from "@/components/ui/methodology-panel";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -133,28 +133,30 @@ export function FinancialIntelligenceWorkspace({
           {/* ─── Evidence ─────────────────────────────────────────── */}
           <TabsContent value="evidence">
             <div className="p-4">
-              <h3 className={sectionLabel("Evidence Explorer")}>Evidence Explorer</h3>
-              {allEvidence.length > 0 ? (
-                <div className="space-y-2">
-                  {allEvidence.map((ev, i) => (
-                    <EvidenceBackedInsight
-                      key={i}
-                      title={`${ev.filingType ?? "SEC"} Evidence #${i + 1}`}
-                      conclusion={ev.source || ev.data || "SEC Filing Data"}
-                      evidence={[ev]}
-                      loading={false}
-                      cik={profile?.cik}
-                      ticker={selectedTicker ?? undefined}
-                    />
-                  ))}
-                </div>
+              {report ? (
+                <EvidenceExplorer
+                  report={report}
+                  cik={profile?.cik}
+                  ticker={selectedTicker ?? undefined}
+                />
               ) : loading ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="text-center">
-                    <div className="size-6 animate-spin rounded-full border-2 border-primary/30 border-t-primary/80 mx-auto mb-3" />
-                    <p className="text-xs text-muted-foreground/50">Collecting evidence...</p>
-                  </div>
-                </div>
+                <EvidenceExplorer
+                  report={report ?? {
+                    company: "", ticker: "", filingDate: "",
+                    companySnapshot: "", executiveSummary: "",
+                    businessOverview: { conclusion: "", evidence: [] },
+                    revenueAnalysis: { conclusion: "", evidence: [] },
+                    profitability: { conclusion: "", evidence: [] },
+                    liquidity: { conclusion: "", evidence: [] },
+                    debtAnalysis: { conclusion: "", evidence: [] },
+                    growth: { conclusion: "", evidence: [] },
+                    riskFactors: [], keyRatios: {},
+                    strengths: [], weaknesses: [],
+                    recommendation: { verdict: "hold", rationale: "" },
+                    confidenceScore: { score: 0, reasoning: "" },
+                  }}
+                  loading
+                />
               ) : (
                 <div className="flex items-center justify-center py-12">
                   <p className="text-xs text-muted-foreground/40 italic">No evidence collected for this analysis.</p>
