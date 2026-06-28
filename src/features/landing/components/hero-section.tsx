@@ -266,7 +266,7 @@ export function HeroSection() {
   return (
     <div className="flex flex-1">
       {/* Main content: Company Selection */}
-      <section className="flex flex-col flex-1 px-4 sm:px-6 pb-10 min-w-0">
+      <section className="flex flex-col flex-1 px-4 sm:px-6 pb-8 min-w-0">
         <div className="max-w-6xl mx-auto w-full">
           <div className="text-center mb-8">
             <p className="text-sm text-muted-foreground/50 max-w-xl mx-auto leading-relaxed">

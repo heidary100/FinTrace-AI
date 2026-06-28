@@ -211,8 +211,8 @@
   body {
     @apply bg-background text-foreground;
     background-image:
-      radial-gradient(ellipse 70% 50% at 50% -10%, oklch(0.35 0.08 264 / 0.06), transparent),
-      radial-gradient(ellipse 50% 35% at 85% 90%, oklch(0.35 0.06 200 / 0.04), transparent);
+      radial-gradient(ellipse 70% 50% at 50% -10%, oklch(0.35 0.08 264 / 0.04), transparent),
+      radial-gradient(ellipse 50% 35% at 85% 90%, oklch(0.35 0.06 200 / 0.025), transparent);
     background-attachment: fixed;
     background-repeat: no-repeat;
   }
@@ -234,8 +234,8 @@
     pointer-events: none;
     z-index: 100;
     background-image:
-      linear-gradient(oklch(1 0 0 / 0.01) 1px, transparent 1px),
-      linear-gradient(90deg, oklch(1 0 0 / 0.01) 1px, transparent 1px);
+      linear-gradient(oklch(1 0 0 / 0.006) 1px, transparent 1px),
+      linear-gradient(90deg, oklch(1 0 0 / 0.006) 1px, transparent 1px);
     background-size: 64px 64px;
   }
 
@@ -279,7 +279,7 @@
   }
 
   .glass-card-hover {
-    @apply transition-all duration-300 hover:bg-card/60 hover:border-border/80 hover:shadow-xl hover:-translate-y-1;
+    @apply transition-[background-color,border-color,transform,box-shadow] duration-300 ease-out hover:bg-card/60 hover:border-border/80 hover:shadow-xl hover:-translate-y-1;
   }
 }
 

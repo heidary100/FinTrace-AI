@@ -288,7 +288,7 @@ function ConfidenceCategory({
 
   return (
     <div className={cn(
-      "rounded-xl border transition-all duration-200",
+      "rounded-xl border transition-[border-color,background-color] duration-200",
       statusConfig.border,
       statusConfig.bg,
       hasDetails && "hover:border-white/[0.1]",

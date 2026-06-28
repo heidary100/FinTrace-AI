@@ -25,7 +25,7 @@ export function Dialog({ open, onClose, title, description, children, className,
           "fixed z-50 bg-card/95 shadow-2xl backdrop-blur-xl",
           "data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
           "data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
-          "transition-all duration-200",
+          "transition-[transform,opacity] duration-200",
           // Mobile: full-screen
           "inset-0",
           // Desktop: centered large dialog with fixed height

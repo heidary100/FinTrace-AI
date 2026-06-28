@@ -40,8 +40,8 @@ export function CompanyCard({ company, onSelect, disabled = false, isSelected = 
       disabled={disabled}
       className={cn(
         "group relative flex flex-col text-left rounded-xl border border-border/40 bg-card/30 backdrop-blur-sm",
-        "transition-all duration-300 ease-out",
-        "hover:-translate-y-1 hover:shadow-lg",
+        "transition-[transform,border-color,background-color] duration-300 ease-out",
+        "hover:-translate-y-1 hover:border-border/60 hover:bg-card/40",
         "active:scale-[0.98] active:translate-y-0",
         "disabled:opacity-50 disabled:pointer-events-none disabled:hover:scale-100 disabled:hover:translate-y-0",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/30",
@@ -62,7 +62,7 @@ export function CompanyCard({ company, onSelect, disabled = false, isSelected = 
         {/* Header row: icon + ticker + filing badge */}
         <div className="flex items-center justify-between mb-3">
           <div className={cn(
-            "flex size-10 items-center justify-center rounded-xl ring-1 transition-all duration-300",
+            "flex size-10 items-center justify-center rounded-xl ring-1 transition-[ring,background-color] duration-300",
             "bg-card/40",
             tier.ring,
             "group-hover:ring-2 group-hover:bg-card/60",

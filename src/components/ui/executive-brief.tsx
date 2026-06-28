@@ -46,7 +46,7 @@ function PremiumCard({
 }) {
   const cfg = tierConfig[status];
   return (
-    <div className={cn("rounded-xl border px-3 py-2.5 sm:px-3.5 sm:py-3 space-y-2 transition-all duration-200 hover:bg-white/[0.04]", cfg.border, cfg.bg)}>
+    <div className={cn("rounded-xl border px-3 py-2.5 sm:px-3.5 sm:py-3 space-y-2 transition-[border-color,background-color] duration-200 hover:bg-white/[0.04]", cfg.border, cfg.bg)}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Icon className="size-3.5 text-muted-foreground/40" />

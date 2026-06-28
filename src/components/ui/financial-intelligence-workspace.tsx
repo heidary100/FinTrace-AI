@@ -115,7 +115,7 @@ export function FinancialIntelligenceWorkspace({
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto overflow-x-hidden">
           {/* ─── Overview ─────────────────────────────────────────── */}
           <TabsContent value="overview">
-            <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
+            <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
               {profile && (
                 <div>
                   <h3 className={sectionLabel}>Company Profile</h3>
@@ -234,7 +234,7 @@ export function FinancialIntelligenceWorkspace({
 
           {/* ─── Research Metrics ─────────────────────────────────── */}
           <TabsContent value="metrics">
-            <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
+            <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
               <div>
                 <h3 className={sectionLabel}>Confidence Assessment</h3>
                 {report ? (
@@ -268,7 +268,7 @@ export function FinancialIntelligenceWorkspace({
 
           {/* ─── Methodology ──────────────────────────────────────── */}
           <TabsContent value="methodology">
-            <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
+            <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
               <div>
                 <h3 className={sectionLabel}>Methodology</h3>
                 <MethodologyPanel />

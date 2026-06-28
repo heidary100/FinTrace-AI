@@ -2,7 +2,7 @@ import { GraduationCap, AlertTriangle, FileText } from "lucide-react";
 
 export function ResearchDisclaimer() {
   return (
-    <section className="px-6 py-20 border-t border-border/20">
+    <section className="px-6 py-16 border-t border-border/20">
       <div className="max-w-3xl mx-auto">
         <div className="rounded-2xl border border-border/15 bg-card/8 p-8 space-y-5">
           <div className="flex items-center gap-3">

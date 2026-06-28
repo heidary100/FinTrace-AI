@@ -92,7 +92,7 @@ export function ExecutionTimeline({ steps, invocations, loading }: MissionTimeli
       <div className="relative">
         {/* Vertical connecting line */}
         <div className={cn(
-          "absolute left-6 top-0 bottom-0 w-px transition-all duration-700",
+          "absolute left-6 top-0 bottom-0 w-px transition-[background-color] duration-700",
           anyRunning ? "bg-gradient-to-b from-blue-500/40 via-blue-500/20 to-white/[0.04]" : "bg-white/[0.06]",
         )} />
 

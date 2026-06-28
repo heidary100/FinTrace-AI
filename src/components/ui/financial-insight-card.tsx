@@ -70,7 +70,7 @@ export function FinancialInsightCard({
 
   return (
     <>
-      <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] overflow-hidden transition-all duration-200 hover:border-white/[0.10]">
+      <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] overflow-hidden transition-[border-color,background-color] duration-200 hover:border-white/[0.10]">
         {/* Header — clickable expand */}
         <button
           onClick={() => setExpanded(!expanded)}

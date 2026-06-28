@@ -75,7 +75,7 @@ function SectionCard({
   }
 
   return (
-    <div className="rounded-xl border border-emerald-500/10 bg-emerald-500/[0.02] overflow-hidden transition-all duration-500 animate-fade-in-up">
+    <div className="rounded-xl border border-emerald-500/10 bg-emerald-500/[0.02] overflow-hidden transition-[border-color,background-color] duration-500 animate-fade-in-up">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3">
         <div className="flex items-center gap-2.5">

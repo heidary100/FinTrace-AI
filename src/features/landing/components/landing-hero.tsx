@@ -1,10 +1,10 @@
 export function LandingHero() {
   return (
-    <section className="relative flex flex-col items-center px-4 sm:px-6 py-14 sm:py-16 overflow-hidden">
-      {/* Animated ambient gradient */}
+    <section className="relative flex flex-col items-center px-4 sm:px-6 py-12 sm:py-16 overflow-hidden">
+      {/* Static ambient gradient — subtler for presentation */}
       <div className="absolute inset-0 pointer-events-none">
         <div
-          className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] rounded-full blur-3xl opacity-[0.06] animate-glow-pulse"
+          className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[1200px] h-[600px] rounded-full blur-3xl opacity-[0.04]"
           style={{
             background:
               "radial-gradient(circle, oklch(0.55 0.15 264) 0%, oklch(0.45 0.10 240) 40%, transparent 70%)",

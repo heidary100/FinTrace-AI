@@ -204,7 +204,7 @@ export function FinancialHealthSummary({ report }: FinancialHealthSummaryProps) 
               <div className="h-1 rounded-full bg-white/[0.06] overflow-hidden">
                 <div
                   className={cn(
-                    "h-full rounded-full transition-all",
+                    "h-full rounded-full transition-[width,background-color] duration-700 ease-out",
                     d.rating === "Strong" && "bg-emerald-400 w-[85%]",
                     d.rating === "Moderate" && "bg-amber-400 w-[55%]",
                     d.rating === "Weak" && "bg-red-400 w-[25%]",

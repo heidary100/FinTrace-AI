@@ -145,7 +145,7 @@ function EvidenceCard({ evidence, cik }: { evidence: Evidence; cik?: string }) {
 
   return (
     <div className={cn(
-      "rounded-lg border transition-all duration-200",
+      "rounded-lg border transition-[border-color,background-color] duration-200",
       expanded
         ? "border-white/[0.1] bg-white/[0.03]"
         : "border-white/[0.04] bg-white/[0.01] hover:border-white/[0.08] hover:bg-white/[0.02]",

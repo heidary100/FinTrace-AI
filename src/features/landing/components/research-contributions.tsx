@@ -33,7 +33,7 @@ const CONTRIBUTIONS = [
 
 export function ResearchContributions() {
   return (
-    <section className="px-4 sm:px-6 py-20 sm:py-28 border-t border-border/20">
+    <section className="px-4 sm:px-6 py-16 sm:py-24 border-t border-border/20">
       <div className="max-w-5xl mx-auto">
         <div className="max-w-2xl mb-16">
           <span className="text-[11px] font-mono font-semibold tracking-[0.15em] text-muted-foreground/40 uppercase">

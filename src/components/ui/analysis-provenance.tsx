@@ -327,7 +327,7 @@ function StageCard({ stage, loading }: { stage: ProvenanceStage; loading?: boole
   const isError = stage.status === "error";
 
   const dotClass = cn(
-    "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border transition-all",
+    "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border transition-[border-color,background-color]",
     isComplete && "border-emerald-500/40 bg-emerald-500/10",
     isActive && "border-blue-500/40 bg-blue-500/10 ring-2 ring-blue-500/25",
     isError && "border-red-500/40 bg-red-500/10",
@@ -344,7 +344,7 @@ function StageCard({ stage, loading }: { stage: ProvenanceStage; loading?: boole
 
   return (
     <div className={cn(
-      "rounded-xl border transition-all duration-200",
+      "rounded-xl border transition-[border-color,background-color] duration-200",
       isActive ? "border-blue-500/20 bg-blue-500/[0.03]" :
       isComplete ? "border-white/[0.06] bg-white/[0.02]" :
       isError ? "border-red-500/20 bg-red-500/[0.03]" :
