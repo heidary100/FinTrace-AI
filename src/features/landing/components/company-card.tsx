@@ -101,9 +101,9 @@ export function CompanyCard({ company, onSelect, disabled = false, isSelected = 
         <div className="flex-1" />
 
         {/* Footer */}
-        <div className="flex items-center justify-between pt-2 border-t border-border/20">
-          <span className="text-[10px] text-muted-foreground/30">SEC 10-K · XBRL Analysis</span>
-          <div className="flex items-center gap-1 text-[11px] text-primary/60 group-hover:text-primary transition-colors duration-300">
+        <div className="flex items-center justify-between pt-2 border-t border-border/20 gap-2">
+          <span className="text-[10px] text-muted-foreground/30 truncate">SEC 10-K · XBRL</span>
+          <div className="flex items-center gap-1 text-[11px] text-primary/60 group-hover:text-primary transition-colors duration-300 shrink-0">
             <span>Analyse</span>
             <ArrowRight className="size-3 transition-transform duration-300 group-hover:translate-x-0.5" />
           </div>

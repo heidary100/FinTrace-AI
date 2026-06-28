@@ -48,7 +48,7 @@ export function CompanyGrid({
   const tiers: CompanyTier[] = ["tech", "financial", "diversified"];
 
   return (
-    <div className={cn("space-y-12", className)}>
+    <div className={cn("space-y-8 sm:space-y-12", className)}>
       {tiers.map((tier) => {
         const tierCompanies = companies.filter((c) => c.tier === tier);
         if (tierCompanies.length === 0) return null;
@@ -57,9 +57,9 @@ export function CompanyGrid({
 
         return (
           <div key={tier}>
-            <div className="mb-3 flex items-center gap-3">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
               <h3 className="text-xs font-semibold text-foreground/60 uppercase tracking-wider">{meta.label}</h3>
-              <span className="text-[10px] text-muted-foreground/30">{meta.description}</span>
+              <span className="text-[10px] text-muted-foreground/30 hidden sm:inline">{meta.description}</span>
             </div>
             <div className={cn("grid gap-4", gridCols)}>
               {tierCompanies.map((company) => (

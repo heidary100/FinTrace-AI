@@ -37,7 +37,7 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section className="px-6 py-28 border-t border-border/20">
+    <section className="px-4 sm:px-6 py-20 sm:py-28 border-t border-border/20">
       <div className="max-w-5xl mx-auto">
         <div className="max-w-2xl mb-16">
           <span className="text-[11px] font-mono font-semibold tracking-[0.15em] text-muted-foreground/40 uppercase">
@@ -59,7 +59,7 @@ export function HowItWorks() {
 
           <div className="space-y-8">
             {STEPS.map(({ icon: Icon, number, title, description, detail }, i) => (
-              <div key={number} className="relative flex items-start gap-6 group">
+              <div key={number} className="relative flex items-start gap-4 sm:gap-6 group">
                 {/* Step indicator */}
                 <div className="relative z-10 flex size-[46px] shrink-0 items-center justify-center rounded-2xl border border-border/25 bg-card/20 group-hover:bg-card/30 group-hover:border-border/35 transition-all duration-300">
                   <Icon className="size-5 text-muted-foreground/50" />

@@ -425,9 +425,9 @@ function StageCard({ stage, loading }: { stage: ProvenanceStage; loading?: boole
               </div>
               <div className="space-y-1">
                 {stage.inputs.map((io, i) => (
-                  <div key={i} className="flex items-center gap-2 text-[11px]">
-                    <span className="text-muted-foreground/40 w-20 shrink-0">{io.label}</span>
-                    <span className="text-foreground/70 font-mono text-[10px]">{io.value}</span>
+                  <div key={i} className="flex items-start gap-2 text-[11px]">
+                    <span className="text-muted-foreground/40 w-16 sm:w-20 shrink-0">{io.label}</span>
+                    <span className="text-foreground/70 font-mono text-[10px] break-words min-w-0">{io.value}</span>
                   </div>
                 ))}
               </div>
@@ -441,9 +441,9 @@ function StageCard({ stage, loading }: { stage: ProvenanceStage; loading?: boole
               </div>
               <div className="space-y-1">
                 {stage.outputs.map((io, i) => (
-                  <div key={i} className="flex items-center gap-2 text-[11px]">
-                    <span className="text-muted-foreground/40 w-20 shrink-0">{io.label}</span>
-                    <span className="text-foreground/70 font-mono text-[10px]">{io.value}</span>
+                  <div key={i} className="flex items-start gap-2 text-[11px]">
+                    <span className="text-muted-foreground/40 w-16 sm:w-20 shrink-0">{io.label}</span>
+                    <span className="text-foreground/70 font-mono text-[10px] break-words min-w-0">{io.value}</span>
                   </div>
                 ))}
               </div>

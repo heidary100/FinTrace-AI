@@ -33,7 +33,7 @@ const CONTRIBUTIONS = [
 
 export function ResearchContributions() {
   return (
-    <section className="px-6 py-28 border-t border-border/20">
+    <section className="px-4 sm:px-6 py-20 sm:py-28 border-t border-border/20">
       <div className="max-w-5xl mx-auto">
         <div className="max-w-2xl mb-16">
           <span className="text-[11px] font-mono font-semibold tracking-[0.15em] text-muted-foreground/40 uppercase">
@@ -49,11 +49,11 @@ export function ResearchContributions() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           {CONTRIBUTIONS.map(({ icon: Icon, title, description, citation }) => (
             <div
               key={title}
-              className="rounded-2xl border border-border/20 bg-card/10 p-7 hover:bg-card/18 transition-all duration-300"
+              className="rounded-2xl border border-border/20 bg-card/10 p-5 sm:p-7 hover:bg-card/18 transition-all duration-300"
             >
               <div className="flex size-10 items-center justify-center rounded-xl bg-primary/6 ring-1 ring-primary/10 mb-4">
                 <Icon className="size-4.5 text-primary/50" />

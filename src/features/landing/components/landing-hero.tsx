@@ -1,6 +1,6 @@
 export function LandingHero() {
   return (
-    <section className="relative flex flex-col items-center px-6 py-14 sm:py-16 overflow-hidden">
+    <section className="relative flex flex-col items-center px-4 sm:px-6 py-14 sm:py-16 overflow-hidden">
       {/* Animated ambient gradient */}
       <div className="absolute inset-0 pointer-events-none">
         <div

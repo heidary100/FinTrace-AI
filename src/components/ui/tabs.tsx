@@ -49,7 +49,7 @@ function TabsRoot({ children, defaultValue = "", onValueChange, className }: Tab
 
 function TabsList({ children, className }: TabsListProps) {
   return (
-    <div className={cn("flex items-center", className)}>
+    <div className={cn("flex items-center overflow-x-auto scrollbar-none", className)}>
       {children}
     </div>
   );
@@ -63,7 +63,7 @@ function TabsTrigger({ children, value, className }: TabsTriggerProps) {
     <button
       onClick={() => ctx?.onValueChange?.(value)}
       className={cn(
-        "relative px-4 py-2.5 text-sm font-medium transition-colors duration-200",
+        "relative px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-200 shrink-0",
         "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:rounded-md",
         isActive
           ? "text-foreground/90 after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:bg-primary after:rounded-full after:origin-center after:transition-transform after:duration-200"

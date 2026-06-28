@@ -205,7 +205,7 @@ function EvidenceCard({ evidence, cik }: { evidence: Evidence; cik?: string }) {
       {expanded && (
         <div className="px-3 pb-3 space-y-3 animate-fade-in border-t border-white/[0.04] pt-2.5">
           {/* Detail grid */}
-          <div className="grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-1.5 text-[11px]">
+          <div className="grid grid-cols-[auto_1fr_auto] sm:gap-x-3 gap-y-1.5 text-[11px]">
             {evidence.filingDate && (
               <>
                 <span className="text-muted-foreground/40">Filing Date</span>
@@ -230,7 +230,7 @@ function EvidenceCard({ evidence, cik }: { evidence: Evidence; cik?: string }) {
             {evidence.concept && (
               <>
                 <span className="text-muted-foreground/40">XBRL Concept</span>
-                <span className="text-foreground/70 font-mono text-[11px]">{evidence.concept}</span>
+                <span className="text-foreground/70 font-mono text-[11px] break-all">{evidence.concept}</span>
                 <CopyButton text={evidence.concept} />
               </>
             )}

@@ -197,7 +197,7 @@ export function ExecutionTimeline({ steps, invocations, loading }: MissionTimeli
                         {mission.label}
                       </span>
                       <span className={cn(
-                        "text-[9px] font-mono text-muted-foreground/30",
+                        "text-[9px] font-mono text-muted-foreground/30 hidden sm:inline",
                       )}>
                         {`MISSION ${i + 1}/${steps.length}`}
                       </span>

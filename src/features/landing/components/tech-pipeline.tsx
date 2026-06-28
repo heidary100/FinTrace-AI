@@ -10,7 +10,7 @@ const STAGES = [
 
 export function TechPipeline() {
   return (
-    <section className="px-6 py-28 border-t border-border/20">
+    <section className="px-4 sm:px-6 py-20 sm:py-28 border-t border-border/20">
       <div className="max-w-5xl mx-auto">
         <div className="max-w-2xl mb-16">
           <span className="text-[11px] font-mono font-semibold tracking-[0.15em] text-muted-foreground/40 uppercase">
@@ -26,7 +26,7 @@ export function TechPipeline() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {STAGES.map((stage, i) => (
             <div key={stage.label} className="relative">
               <div
@@ -39,7 +39,7 @@ export function TechPipeline() {
                 <p className="text-[11px] text-muted-foreground/45 mt-1 leading-relaxed">{stage.sub}</p>
               </div>
               {i < STAGES.length - 1 && (
-                <ArrowRight className="hidden sm:block absolute -right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/20 z-10" />
+                <ArrowRight className="hidden lg:block absolute -right-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground/20 z-10" />
               )}
             </div>
           ))}

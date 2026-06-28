@@ -10,7 +10,7 @@ function FinTraceLogo() {
 export function Footer() {
   return (
     <footer className="border-t border-border/25 mt-auto">
-      <div className="mx-auto max-w-7xl px-6 py-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <div className="flex size-7 items-center justify-center rounded-lg bg-primary/8 ring-1 ring-primary/15">
