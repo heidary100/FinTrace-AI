@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useEffect, useCallback } from "react";
-import { useState } from "react";
+import { useRef, useEffect, useCallback, useState } from "react";
 import {
   Building2, Calendar, X, Check, Loader2,
 } from "lucide-react";
 import { TabsRoot, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Badge } from "@/components/ui/badge";
 import { CompanyProfileCard } from "@/features/company-profile/components/company-profile-card";
 import { ExecutionTimeline } from "@/components/ui/execution-timeline";
@@ -152,86 +152,98 @@ export function FinancialIntelligenceWorkspace({
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto overflow-x-hidden">
         {/* Overview */}
         <TabsContent value="overview">
-          <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
-            {profile && (
+          <ErrorBoundary>
+            <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
+              {profile && (
+                <div>
+                  <h3 className={secLabel}>Company Profile</h3>
+                  <CompanyProfileCard profile={profile} className="w-full" />
+                </div>
+              )}
               <div>
-                <h3 className={secLabel}>Company Profile</h3>
-                <CompanyProfileCard profile={profile} className="w-full" />
+                <h3 className={secLabel}>Mission Timeline</h3>
+                <ExecutionTimeline steps={steps} invocations={invocations} loading={loading} />
               </div>
-            )}
-            <div>
-              <h3 className={secLabel}>Mission Timeline</h3>
-              <ExecutionTimeline steps={steps} invocations={invocations} loading={loading} />
+              {report && (
+                <div>
+                  <h3 className={secLabel}>Pipeline Metrics</h3>
+                  <ResearchMetrics report={report} steps={steps} totalDurationMs={totalDurationMs} />
+                </div>
+              )}
             </div>
-            {report && (
-              <div>
-                <h3 className={secLabel}>Pipeline Metrics</h3>
-                <ResearchMetrics report={report} steps={steps} totalDurationMs={totalDurationMs} />
-              </div>
-            )}
-          </div>
+          </ErrorBoundary>
         </TabsContent>
 
         {/* Analysis */}
         <TabsContent value="analysis">
-          <AnalysisWorkspace
-            report={report}
-            loading={loading}
-            error={error}
-            steps={steps}
-            invocations={invocations}
-            profile={profile}
-            selectedTicker={selectedTicker}
-            totalDurationMs={totalDurationMs}
-            onRetry={onClose}
-          />
+          <ErrorBoundary>
+            <AnalysisWorkspace
+              report={report}
+              loading={loading}
+              error={error}
+              steps={steps}
+              invocations={invocations}
+              profile={profile}
+              selectedTicker={selectedTicker}
+              totalDurationMs={totalDurationMs}
+              onRetry={onClose}
+            />
+          </ErrorBoundary>
         </TabsContent>
 
         {/* Evidence */}
         <TabsContent value="evidence">
-          <div className="p-4 sm:p-5 max-w-5xl mx-auto">
-            {report ? (
-              <EvidenceExplorer report={report} cik={profile?.cik} ticker={selectedTicker ?? undefined} />
-            ) : (
-              <div className="flex flex-col items-center justify-center py-20 text-muted-foreground/40 text-sm">No evidence generated yet.</div>
-            )}
-          </div>
+          <ErrorBoundary>
+            <div className="p-4 sm:p-5 max-w-5xl mx-auto">
+              {report ? (
+                <EvidenceExplorer report={report} cik={profile?.cik} ticker={selectedTicker ?? undefined} />
+              ) : (
+                <div className="flex flex-col items-center justify-center py-20 text-muted-foreground/40 text-sm">No evidence generated yet.</div>
+              )}
+            </div>
+          </ErrorBoundary>
         </TabsContent>
 
         {/* Research Metrics */}
         <TabsContent value="metrics">
-          <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
-            <div>
-              <h3 className={secLabel}>Confidence Assessment</h3>
-              {report ? <ConfidenceAssessment report={report} /> : (
-                <div className="flex flex-col items-center justify-center py-12 text-muted-foreground/40 text-sm">Confidence metrics computed after analysis.</div>
-              )}
+          <ErrorBoundary>
+            <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
+              <div>
+                <h3 className={secLabel}>Confidence Assessment</h3>
+                {report ? <ConfidenceAssessment report={report} /> : (
+                  <div className="flex flex-col items-center justify-center py-12 text-muted-foreground/40 text-sm">Confidence metrics computed after analysis.</div>
+                )}
+              </div>
             </div>
-          </div>
+          </ErrorBoundary>
         </TabsContent>
 
         {/* Methodology */}
         <TabsContent value="methodology">
-          <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
-            <div>
-              <h3 className={secLabel}>Methodology</h3>
-              <MethodologyPanel />
+          <ErrorBoundary>
+            <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
+              <div>
+                <h3 className={secLabel}>Methodology</h3>
+                <MethodologyPanel />
+              </div>
             </div>
-          </div>
+          </ErrorBoundary>
         </TabsContent>
 
         {/* Provenance */}
         <TabsContent value="provenance">
-          <div className="p-4 sm:p-5 max-w-5xl mx-auto">
-            <AnalysisProvenance
-              steps={steps}
-              invocations={invocations}
-              report={report}
-              ticker={selectedTicker ?? ""}
-              totalDurationMs={totalDurationMs}
-              loading={loading}
-            />
-          </div>
+          <ErrorBoundary>
+            <div className="p-4 sm:p-5 max-w-5xl mx-auto">
+              <AnalysisProvenance
+                steps={steps}
+                invocations={invocations}
+                report={report}
+                ticker={selectedTicker ?? ""}
+                totalDurationMs={totalDurationMs}
+                loading={loading}
+              />
+            </div>
+          </ErrorBoundary>
         </TabsContent>
       </div>
 

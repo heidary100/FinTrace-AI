@@ -1,13 +1,16 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { Suspense, useState, useRef, useCallback, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { ActivityStep } from "@/types/agent-activity";
 import type { AgentReport } from "@/agents/framework";
 import type { AgentEvent, ToolInvocationEvent } from "@/agents/financial-agent";
 import type { CompanyProfile } from "@/services/company-profile";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { FinancialIntelligenceWorkspace } from "@/components/ui/financial-intelligence-workspace";
+
+/* ─── Analysis Content ────────────────── */
 
 function makeEmptyReport(ticker: string): AgentReport {
   const empty = { conclusion: "", evidence: [] as Array<{ source: string; data: string; calculation: string }> };
@@ -23,19 +26,10 @@ function makeEmptyReport(ticker: string): AgentReport {
   };
 }
 
-export default function AnalyzePage({ params }: { params: Promise<{ ticker: string }> }) {
-  // Unwrap the promise-based params
-  const resolved = useRef<{ ticker: string } | null>(null);
-  const [ticker, setTicker] = useState<string | null>(null);
-
-  useEffect(() => {
-    params.then((p) => {
-      resolved.current = p;
-      setTicker(p.ticker.toUpperCase());
-    });
-  }, [params]);
-
+function PageContent({ params }: { params: Promise<{ ticker: string }> }) {
+  const ticker = use(params).ticker.toUpperCase();
   const router = useRouter();
+
   const [loading, setLoading] = useState(true);
   const [steps, setSteps] = useState<ActivityStep[]>([]);
   const [report, setReport] = useState<AgentReport | null>(null);
@@ -138,34 +132,46 @@ export default function AnalyzePage({ params }: { params: Promise<{ ticker: stri
     }
   }, []);
 
-  // Start analysis once ticker is resolved
   useEffect(() => {
-    if (ticker) startAnalysis(ticker);
+    startAnalysis(ticker);
   }, [ticker, startAnalysis]);
 
   const totalDurationMs = invocations.filter((i) => i.durationMs > 0).reduce((sum, i) => sum + i.durationMs, 0);
 
-  if (!ticker) {
-    return (
-      <div className="flex flex-col items-center justify-center h-screen bg-[#0a0a0f]">
-        <div className="size-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary/60 mx-auto mb-4" />
-        <p className="text-sm text-muted-foreground/50">Loading analysis workspace...</p>
-        <p className="text-xs text-muted-foreground/30 mt-1">Setting up the analysis environment.</p>
-      </div>
-    );
-  }
-
   return (
-    <FinancialIntelligenceWorkspace
-      steps={steps}
-      invocations={invocations}
-      loading={loading}
-      report={report}
-      profile={profile}
-      selectedTicker={ticker}
-      totalDurationMs={totalDurationMs}
-      error={error}
-      onClose={() => router.push("/")}
-    />
+    <ErrorBoundary>
+      <FinancialIntelligenceWorkspace
+        steps={steps}
+        invocations={invocations}
+        loading={loading}
+        report={report}
+        profile={profile}
+        selectedTicker={ticker}
+        totalDurationMs={totalDurationMs}
+        error={error}
+        onClose={() => router.push("/")}
+      />
+    </ErrorBoundary>
+  );
+}
+
+/* ─── Suspense loading fallback ──────── */
+
+function LoadingFallback() {
+  return (
+    <div className="flex flex-col items-center justify-center h-screen bg-[#0a0a0f]">
+      <div className="size-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary/60 mx-auto mb-4" />
+      <p className="text-sm text-muted-foreground/50">Loading analysis workspace...</p>
+    </div>
+  );
+}
+
+/* ─── Page Export — Suspense wrapper isolates use() suspension ──── */
+
+export default function AnalyzePage({ params }: { params: Promise<{ ticker: string }> }) {
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <PageContent params={params} />
+    </Suspense>
   );
 }
