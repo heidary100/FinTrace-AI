@@ -285,12 +285,13 @@ export function HeroSection() {
         </div>
       </section>
 
-{/* Financial Intelligence Workspace */}
-      <Dialog open={!!selectedTicker} onClose={() => setSelectedTicker(null)} className="w-full max-w-[1440px] max-h-[90vh]">
-        <div className="flex flex-col h-full bg-[#0a0a0f] border border-white/[0.06]">
+{/* Financial Analysis Workspace */}
+      <Dialog open={!!selectedTicker} onClose={() => setSelectedTicker(null)} hideCloseButton>
+        <div className="flex flex-col h-full bg-[#0a0a0f] sm:rounded-2xl overflow-hidden">
           {/* ── Header ────────────────────────────────────────────── */}
-          <div className="flex items-center justify-between px-5 py-3 border-b border-white/[0.06] bg-white/[0.02] shrink-0">
-            <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center justify-between px-4 sm:px-5 h-14 border-b border-white/[0.06] bg-white/[0.02] shrink-0">
+            {/* Left: Company identity */}
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               {/* Logo */}
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.04] ring-1 ring-white/[0.08] overflow-hidden">
                 {profile?.logo ? (
@@ -304,13 +305,13 @@ export function HeroSection() {
                   <Building2 className="size-4 text-muted-foreground" />
                 )}
               </div>
-              {/* Name + Ticker */}
+              {/* Name + Ticker + Sector */}
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="text-sm font-semibold text-foreground/90 truncate">
                     {profile?.companyName ?? report?.company ?? selectedTicker ?? ""}
                   </h2>
-                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-mono">
+                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-mono shrink-0">
                     {selectedTicker ?? ""}
                   </Badge>
                 </div>
@@ -326,52 +327,56 @@ export function HeroSection() {
                   )}
                 </div>
               </div>
+            </div>
 
-              <div className="flex items-center gap-4 shrink-0">
-                {/* Filing date */}
-                {report?.filingDate && report.filingDate !== "Unknown" && (
-                  <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted-foreground/60">
-                    <Calendar className="size-3" />
-                    <span>{report.filingDate}</span>
+            {/* Right: Status + Actions */}
+            <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+              {/* Filing date */}
+              {report?.filingDate && report.filingDate !== "Unknown" && (
+                <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted-foreground/60">
+                  <Calendar className="size-3" />
+                  <span>{report.filingDate}</span>
+                </div>
+              )}
+              {/* Divider */}
+              <div className="hidden sm:block h-5 w-px bg-white/[0.06]" />
+              {/* Agent status */}
+              <div className="flex items-center gap-2">
+                {loading ? (
+                  <div className="flex items-center gap-1.5 text-[11px] text-blue-400/80">
+                    <span className="relative flex size-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400/40" />
+                      <span className="relative inline-flex size-2 rounded-full bg-blue-400" />
+                    </span>
+                    Analysing
+                  </div>
+                ) : error ? (
+                  <div className="flex items-center gap-1.5 text-[11px] text-red-400/80">
+                    <span className="size-2 rounded-full bg-red-400" />
+                    Error
+                  </div>
+                ) : report ? (
+                  <div className="flex items-center gap-1.5 text-[11px] text-emerald-400/80">
+                    <span className="size-2 rounded-full bg-emerald-400" />
+                    Complete
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60">
+                    <span className="size-2 rounded-full bg-muted-foreground/30" />
+                    Ready
                   </div>
                 )}
-                {/* Agent status */}
-                <div className="flex items-center gap-2">
-                  {loading ? (
-                    <div className="flex items-center gap-1.5 text-[11px] text-blue-400/80">
-                      <span className="relative flex size-2">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400/40" />
-                        <span className="relative inline-flex size-2 rounded-full bg-blue-400" />
-                      </span>
-                      Analysing
-                    </div>
-                  ) : error ? (
-                    <div className="flex items-center gap-1.5 text-[11px] text-red-400/80">
-                      <span className="size-2 rounded-full bg-red-400" />
-                      Error
-                    </div>
-                  ) : report ? (
-                    <div className="flex items-center gap-1.5 text-[11px] text-emerald-400/80">
-                      <span className="size-2 rounded-full bg-emerald-400" />
-                      Complete
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/60">
-                      <span className="size-2 rounded-full bg-muted-foreground/30" />
-                      Ready
-                    </div>
-                  )}
-                </div>
-                {/* Close */}
-                <button
-                  onClick={() => setSelectedTicker(null)}
-                  className="p-1.5 rounded-md hover:bg-white/[0.06] transition-colors text-muted-foreground/60 hover:text-foreground/80"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
               </div>
+              {/* Close */}
+              <button
+                onClick={() => setSelectedTicker(null)}
+                className="flex size-8 items-center justify-center rounded-lg hover:bg-white/[0.08] transition-colors duration-200 text-muted-foreground/60 hover:text-foreground/80"
+                aria-label="Close workspace"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
           </div>
 

@@ -12,28 +12,37 @@ interface DialogProps {
   description?: string;
   children: ReactNode;
   className?: string;
+  /** Hide the default floating close button (when the content provides its own) */
+  hideCloseButton?: boolean;
 }
 
-export function Dialog({ open, onClose, title, description, children, className }: DialogProps) {
+export function Dialog({ open, onClose, title, description, children, className, hideCloseButton }: DialogProps) {
   return (
     <BaseDialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 transition-opacity duration-200" />
         <BaseDialog.Popup className={cn(
-          "fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2",
-          "mx-4 w-full max-w-5xl max-h-[85vh] overflow-y-auto",
-          "rounded-2xl border border-border/40 bg-card/95 shadow-2xl backdrop-blur-xl",
+          "fixed z-50 bg-card/95 shadow-2xl backdrop-blur-xl",
           "data-[ending-style]:scale-95 data-[ending-style]:opacity-0",
           "data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
           "transition-all duration-200",
+          // Mobile: full-screen
+          "inset-0",
+          // Desktop: centered large dialog with fixed height
+          "sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2",
+          "sm:w-full sm:max-w-6xl sm:h-[90vh]",
+          "sm:rounded-2xl sm:border sm:border-border/40",
+          "overflow-hidden",
           className,
         )}>
-          <BaseDialog.Close
-            className="absolute top-4 right-4 z-20 flex size-8 items-center justify-center rounded-full bg-muted/50 text-muted-foreground hover:bg-muted/80 transition-colors duration-200"
-            aria-label="Close dialog"
-          >
-            <X className="size-4" />
-          </BaseDialog.Close>
+          {!hideCloseButton && (
+            <BaseDialog.Close
+              className="absolute top-4 right-4 z-20 flex size-8 items-center justify-center rounded-full bg-muted/50 text-muted-foreground hover:bg-muted/80 transition-colors duration-200"
+              aria-label="Close dialog"
+            >
+              <X className="size-4" />
+            </BaseDialog.Close>
+          )}
           {title && <BaseDialog.Title className="sr-only">{title}</BaseDialog.Title>}
           {description && <BaseDialog.Description className="sr-only">{description}</BaseDialog.Description>}
           {children}
