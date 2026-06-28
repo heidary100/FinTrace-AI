@@ -85,6 +85,8 @@ export function AnalysisWorkspace({
             invocations={invocations}
             loading={loading}
             totalDurationMs={totalDurationMs}
+            profile={profile}
+            selectedTicker={selectedTicker}
           />
         </div>
         <div className="lg:col-span-2">
