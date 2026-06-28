@@ -2,10 +2,10 @@
 
 import { TrendingUp, DollarSign, Droplets, Scale, TrendingDown, AlertTriangle, Lightbulb } from "lucide-react";
 import { AnalysisCard } from "@/components/ui/analysis-card";
-import type { AgentReport } from "@/agents/framework";
+import type { AgentReport, Evidence } from "@/agents/framework";
 
 interface AnalysisContentProps {
-  report: AgentReport;
+  report: AgentReport | null;
   loading: boolean;
   isComplete: boolean;
   cik?: string;
@@ -16,7 +16,7 @@ function hasContent(val: string | undefined | null): boolean {
   return (val?.length ?? 0) > 0;
 }
 
-function deriveTrend(conclusion: string): "up" | "down" | "flat" | undefined {
+function deriveTrend(conclusion: string | undefined): "up" | "down" | "flat" | undefined {
   if (!conclusion) return undefined;
   const lower = conclusion.toLowerCase();
   const up = ["increased", "grew", "rose", "expanded", "improved", "higher", "growth", "positive", "strong"].some((w) => lower.includes(w));
@@ -26,125 +26,158 @@ function deriveTrend(conclusion: string): "up" | "down" | "flat" | undefined {
   return "flat";
 }
 
-function stat(h: boolean, loading: boolean): "available" | "loading" | "unavailable" {
-  if (h) return "available";
+function stat(has: boolean, loading: boolean): "available" | "loading" | "unavailable" {
+  if (has) return "available";
   return loading ? "loading" : "unavailable";
 }
 
+/* ─── Staggered entrance — each card has its own animation-delay ──── */
+
+const STAGGER = [
+  "animation-delay-[100ms]",
+  "animation-delay-[200ms]",
+  "animation-delay-[300ms]",
+  "animation-delay-[400ms]",
+  "animation-delay-[500ms]",
+  "animation-delay-[600ms]",
+  "animation-delay-[700ms]",
+];
+
+/* ─── Card helpers to avoid repetition ─────────── */
+
+function SectionCard({
+  title, icon, status, summary, evidence, trend, whyMatters, confidence, metrics, cik, ticker, defaultOpen, delay,
+}: {
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+  status: "available" | "loading" | "unavailable";
+  summary?: string;
+  evidence?: Evidence[];
+  trend?: "up" | "down" | "flat";
+  whyMatters?: string;
+  confidence?: number;
+  metrics?: { label: string; value: string }[];
+  cik?: string;
+  ticker?: string;
+  defaultOpen?: boolean;
+  delay: string;
+}) {
+  return (
+    <div className={`animate-fade-in-up ${delay}`}>
+      <AnalysisCard
+        title={title} icon={icon} status={status} summary={summary}
+        evidence={evidence} trend={trend} whyMatters={whyMatters}
+        confidence={confidence} metrics={metrics} cik={cik} ticker={ticker}
+        defaultOpen={defaultOpen}
+      />
+    </div>
+  );
+}
+
+/* ─── Main export ────────────────────── */
+
 export function AnalysisContent({ report, loading, isComplete, cik, ticker }: AnalysisContentProps) {
-  const available = ["revenue", "profitability", "liquidity", "debt", "growth", "risk", "recommendation"]
-    .filter((id) => {
-      switch (id) {
-        case "revenue": return hasContent(report.revenueAnalysis?.conclusion);
-        case "profitability": return hasContent(report.profitability?.conclusion);
-        case "liquidity": return hasContent(report.liquidity?.conclusion);
-        case "debt": return hasContent(report.debtAnalysis?.conclusion);
-        case "growth": return hasContent(report.growth?.conclusion);
-        case "risk": return true;
-        case "recommendation": return hasContent(report.recommendation?.rationale);
-        default: return false;
-      }
-    }).length;
+  // Count available sections independently
+  const available = report
+    ? [
+        hasContent(report.revenueAnalysis?.conclusion),
+        hasContent(report.profitability?.conclusion),
+        hasContent(report.liquidity?.conclusion),
+        hasContent(report.debtAnalysis?.conclusion),
+        hasContent(report.growth?.conclusion),
+        true, // risk always available
+        hasContent(report.recommendation?.rationale),
+      ].filter(Boolean).length
+    : 0;
   const total = 7;
+
+  const deriving = (val: string | undefined | null) => {
+    const s = stat(hasContent(val), loading);
+    return { status: s, open: s === "available", trend: deriveTrend(val ?? "") };
+  };
 
   return (
     <div className="space-y-3">
-      {/* Status bar */}
-      <div className="flex items-center gap-2 px-1 mb-1">
-        <div className={`size-2 rounded-full ${isComplete ? "bg-emerald-400" : "bg-blue-400"}`} />
+      {/* Status bar with live count */}
+      <div className="flex items-center gap-2 px-1 mb-1 animate-fade-in">
+        <div className={`size-2 rounded-full ${isComplete ? "bg-emerald-400" : loading ? "bg-blue-400" : "bg-muted-foreground/30"}`} />
         <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
-          {isComplete ? "Analysis Complete" : loading ? "Building Report..." : "Partial Data"}
+          {isComplete ? "Analysis Complete" : loading ? "Building Report..." : "Awaiting Data"}
         </span>
         <span className="text-[10px] text-muted-foreground/30 font-mono ml-auto">{available}/{total}</span>
       </div>
 
+      {/* Progress bar */}
       {loading && (
-        <div className="h-1 rounded-full bg-white/[0.04] overflow-hidden">
+        <div className="h-1 rounded-full bg-white/[0.04] overflow-hidden animate-fade-in">
           <div className="h-full rounded-full bg-blue-500/60 transition-all duration-700 ease-out" style={{ width: `${(available / total) * 100}%` }} />
         </div>
       )}
 
-      {/* Revenue Analysis */}
-      <AnalysisCard
-        title="Revenue Analysis" icon={TrendingUp}
-        status={stat(hasContent(report.revenueAnalysis?.conclusion), loading)}
-        summary={report.revenueAnalysis?.conclusion}
-        evidence={report.revenueAnalysis?.evidence}
-        trend={deriveTrend(report.revenueAnalysis?.conclusion ?? "")}
-        whyMatters={report.revenueAnalysis?.evidence?.[0]?.data}
+      {/* Cards — each independently transitions skeleton → content */}
+      <SectionCard
+        title="Revenue Analysis" icon={TrendingUp} delay={STAGGER[0]}
+        {...deriving(report?.revenueAnalysis?.conclusion)}
+        summary={report?.revenueAnalysis?.conclusion}
+        evidence={report?.revenueAnalysis?.evidence}
+        whyMatters={report?.revenueAnalysis?.evidence?.[0]?.data}
         cik={cik} ticker={ticker}
-        defaultOpen={hasContent(report.revenueAnalysis?.conclusion ?? "")}
       />
 
-      {/* Profitability */}
-      <AnalysisCard
-        title="Profitability" icon={DollarSign}
-        status={stat(hasContent(report.profitability?.conclusion), loading)}
-        summary={report.profitability?.conclusion}
-        evidence={report.profitability?.evidence}
-        trend={deriveTrend(report.profitability?.conclusion ?? "")}
-        whyMatters={report.profitability?.evidence?.[0]?.data}
+      <SectionCard
+        title="Profitability" icon={DollarSign} delay={STAGGER[1]}
+        {...deriving(report?.profitability?.conclusion)}
+        summary={report?.profitability?.conclusion}
+        evidence={report?.profitability?.evidence}
+        whyMatters={report?.profitability?.evidence?.[0]?.data}
         cik={cik} ticker={ticker}
-        defaultOpen={hasContent(report.profitability?.conclusion ?? "")}
       />
 
-      {/* Liquidity Assessment */}
-      <AnalysisCard
-        title="Liquidity Assessment" icon={Droplets}
-        status={stat(hasContent(report.liquidity?.conclusion), loading)}
-        summary={report.liquidity?.conclusion}
-        evidence={report.liquidity?.evidence}
-        trend={deriveTrend(report.liquidity?.conclusion ?? "")}
-        whyMatters={report.liquidity?.evidence?.[0]?.data}
+      <SectionCard
+        title="Liquidity Assessment" icon={Droplets} delay={STAGGER[2]}
+        {...deriving(report?.liquidity?.conclusion)}
+        summary={report?.liquidity?.conclusion}
+        evidence={report?.liquidity?.evidence}
+        whyMatters={report?.liquidity?.evidence?.[0]?.data}
         cik={cik} ticker={ticker}
-        defaultOpen={hasContent(report.liquidity?.conclusion ?? "")}
       />
 
-      {/* Debt Analysis */}
-      <AnalysisCard
-        title="Debt Analysis" icon={Scale}
-        status={stat(hasContent(report.debtAnalysis?.conclusion), loading)}
-        summary={report.debtAnalysis?.conclusion}
-        evidence={report.debtAnalysis?.evidence}
-        trend={deriveTrend(report.debtAnalysis?.conclusion ?? "")}
-        whyMatters={report.debtAnalysis?.evidence?.[0]?.data}
+      <SectionCard
+        title="Debt Analysis" icon={Scale} delay={STAGGER[3]}
+        {...deriving(report?.debtAnalysis?.conclusion)}
+        summary={report?.debtAnalysis?.conclusion}
+        evidence={report?.debtAnalysis?.evidence}
+        whyMatters={report?.debtAnalysis?.evidence?.[0]?.data}
         cik={cik} ticker={ticker}
-        defaultOpen={hasContent(report.debtAnalysis?.conclusion ?? "")}
       />
 
-      {/* Growth Trajectory */}
-      <AnalysisCard
-        title="Growth Trajectory" icon={TrendingDown}
-        status={stat(hasContent(report.growth?.conclusion), loading)}
-        summary={report.growth?.conclusion}
-        evidence={report.growth?.evidence}
-        trend={deriveTrend(report.growth?.conclusion ?? "")}
-        whyMatters={report.growth?.evidence?.[0]?.data}
+      <SectionCard
+        title="Growth Trajectory" icon={TrendingDown} delay={STAGGER[4]}
+        {...deriving(report?.growth?.conclusion)}
+        summary={report?.growth?.conclusion}
+        evidence={report?.growth?.evidence}
+        whyMatters={report?.growth?.evidence?.[0]?.data}
         cik={cik} ticker={ticker}
-        defaultOpen={hasContent(report.growth?.conclusion ?? "")}
       />
 
-      {/* Risk Assessment — always available */}
-      <AnalysisCard
-        title="Risk Assessment" icon={AlertTriangle}
+      <SectionCard
+        title="Risk Assessment" icon={AlertTriangle} delay={STAGGER[5]}
         status="available"
-        summary={report.riskFactors?.length > 0 ? report.riskFactors.join(". ") : "No risk factors identified."}
+        summary={report?.riskFactors?.length ? report.riskFactors.join(". ") : "No risk factors identified."}
         evidence={[]}
         whyMatters="Risk factors are derived from detected anomalies in financial trends."
         cik={cik} ticker={ticker}
-        defaultOpen={report.riskFactors?.length > 0}
+        defaultOpen={report?.riskFactors?.length ? true : false}
       />
 
-      {/* Recommendation */}
-      <AnalysisCard
-        title="Recommendation" icon={Lightbulb}
-        status={stat(hasContent(report.recommendation?.rationale), loading)}
-        summary={report.recommendation?.rationale}
-        confidence={report.confidenceScore?.score}
-        metrics={report.confidenceScore ? [{ label: "Confidence", value: `${Math.round(report.confidenceScore.score * 100)}%` }] : undefined}
+      <SectionCard
+        title="Recommendation" icon={Lightbulb} delay={STAGGER[6]}
+        {...deriving(report?.recommendation?.rationale)}
+        summary={report?.recommendation?.rationale}
+        confidence={report?.confidenceScore?.score}
+        metrics={report?.confidenceScore ? [{ label: "Confidence", value: `${Math.round(report.confidenceScore.score * 100)}%` }] : undefined}
         evidence={[]}
         cik={cik} ticker={ticker}
-        defaultOpen={hasContent(report.recommendation?.rationale ?? "")}
       />
     </div>
   );
