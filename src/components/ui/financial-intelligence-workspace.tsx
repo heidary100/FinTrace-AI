@@ -2,12 +2,11 @@
 
 import { useRef, useEffect, useCallback, useState } from "react";
 import {
-  Building2, Calendar, X, Check, Loader2,
+  Building2, Calendar, X, Check, Loader2, Timer, FileText,
 } from "lucide-react";
 import { TabsRoot, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Badge } from "@/components/ui/badge";
-import { CompanyProfileCard } from "@/features/company-profile/components/company-profile-card";
 import { ExecutionTimeline } from "@/components/ui/execution-timeline";
 import { ResearchMetrics } from "@/components/ui/research-metrics";
 import { EvidenceExplorer } from "@/components/ui/evidence-explorer";
@@ -15,6 +14,7 @@ import { ConfidenceAssessment } from "@/components/ui/confidence-assessment";
 import { AnalysisProvenance } from "@/components/ui/analysis-provenance";
 import { MethodologyPanel } from "@/components/ui/methodology-panel";
 import { AnalysisWorkspace } from "@/components/ui/analysis-workspace";
+import { DevDiagnostics } from "@/components/ui/dev-diagnostics";
 import type { ActivityStep } from "@/types/agent-activity";
 import type { ToolInvocationEvent } from "@/agents/financial-agent";
 import type { AgentReport, Evidence } from "@/agents/framework";
@@ -60,6 +60,9 @@ export function FinancialIntelligenceWorkspace({
   const allEvidence = report ? getAllEvidence(report) : [];
   const evidenceCount = allEvidence.length;
 
+  // Analysis ID — stable per session
+  const [analysisId] = useState(() => `AN-${Date.now().toString(36).slice(-6).toUpperCase()}`);
+
   const scrollPositions = useRef<Record<string, number>>({});
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -91,8 +94,24 @@ export function FinancialIntelligenceWorkspace({
   return (
     <div className="flex flex-col h-screen bg-[#0a0a0f] overflow-hidden animate-fade-in">
       {/* ── Header ──────────────────────────────────────────── */}
-      <header className="flex items-center justify-between px-4 sm:px-6 h-14 border-b border-white/[0.06] bg-white/[0.02] shrink-0">
+      <header className="sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 h-14 border-b border-white/[0.06] bg-[#0a0a0f]/95 backdrop-blur-md shrink-0">
+        {/* Left: Back + Company Identity */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
+          {/* Back */}
+          <button
+            onClick={onClose}
+            className="flex items-center gap-1 text-[11px] text-muted-foreground/50 hover:text-foreground/70 transition-colors shrink-0 mr-1"
+            aria-label="Back to companies"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            <span className="hidden sm:inline">Back to Companies</span>
+          </button>
+
+          <div className="hidden sm:block h-5 w-px bg-white/[0.06]" />
+
+          {/* Logo */}
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.04] ring-1 ring-white/[0.08] overflow-hidden">
             {profile?.logo ? (
               <img src={profile.logo} alt="" className="size-full object-contain p-1.5" onError={(e) => { e.currentTarget.style.display = "none"; }} />
@@ -100,6 +119,8 @@ export function FinancialIntelligenceWorkspace({
               <Building2 className="size-4 text-muted-foreground" />
             )}
           </div>
+
+          {/* Name + Ticker + Sector/Industry */}
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-foreground/90 truncate">
@@ -114,24 +135,43 @@ export function FinancialIntelligenceWorkspace({
           </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          {report?.filingDate && report.filingDate !== "Unknown" && (
-            <span className="hidden sm:flex items-center gap-1.5 text-[10px] text-muted-foreground/40">
-              <Calendar className="size-3" /> {report.filingDate}
+        {/* Right: Metadata + Status */}
+        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+          {/* Analysis ID */}
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground/40">
+            <span className="text-muted-foreground/20">ID</span> {analysisId}
+          </span>
+
+          {/* Execution Time */}
+          {totalDurationMs > 0 && (
+            <span className="hidden sm:flex items-center gap-1 text-[10px] text-muted-foreground/40 font-mono">
+              <Timer className="size-3" /> {formatDurationShort(totalDurationMs)}
             </span>
           )}
-          <div className="hidden sm:block h-4 w-px bg-white/[0.06]" />
+
+          {/* Evidence Count */}
+          {evidenceCount > 0 && (
+            <span className="hidden sm:flex items-center gap-1 text-[10px] text-muted-foreground/40">
+              <FileText className="size-3" /> {evidenceCount}
+            </span>
+          )}
+
+          <div className="hidden sm:block h-5 w-px bg-white/[0.06]" />
+
+          {/* Status */}
           {loading ? (
             <span className="flex items-center gap-1.5 text-[10px] text-blue-400/70"><Loader2 className="size-3 animate-spin" /> Processing</span>
           ) : error ? (
-            <span className="text-[10px] text-red-400/60">Error</span>
+            <span className="flex items-center gap-1.5 text-[10px] text-red-400/60"><X className="size-3" /> Error</span>
           ) : report ? (
             <span className="flex items-center gap-1.5 text-[10px] text-emerald-400/60"><Check className="size-3" /> Complete</span>
           ) : (
-            <span className="text-[10px] text-muted-foreground/40">Ready</span>
+            <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground/40"><span className="size-1.5 rounded-full bg-muted-foreground/30" /> Ready</span>
           )}
-          <button onClick={onClose} className="flex size-8 items-center justify-center rounded-lg hover:bg-white/[0.08] transition-colors text-muted-foreground/50 hover:text-foreground/70" aria-label="Close workspace">
-            <X className="size-4" />
+
+          {/* Close button */}
+          <button onClick={onClose} className="flex size-7 items-center justify-center rounded-md hover:bg-white/[0.08] transition-colors text-muted-foreground/40 hover:text-foreground/70" aria-label="Close workspace">
+            <X className="size-3.5" />
           </button>
         </div>
       </header>
@@ -154,12 +194,6 @@ export function FinancialIntelligenceWorkspace({
         <TabsContent value="overview">
           <ErrorBoundary>
             <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
-              {profile && (
-                <div>
-                  <h3 className={secLabel}>Company Profile</h3>
-                  <CompanyProfileCard profile={profile} className="w-full" />
-                </div>
-              )}
               <div>
                 <h3 className={secLabel}>Mission Timeline</h3>
                 <ExecutionTimeline steps={steps} invocations={invocations} loading={loading} />
@@ -248,17 +282,28 @@ export function FinancialIntelligenceWorkspace({
       </div>
 
       {/* ── Bottom Status Bar ──────────────────────────────── */}
-      <footer className="h-8 shrink-0 border-t border-white/[0.06] bg-white/[0.01] flex items-center justify-between px-4 sm:px-6 text-[10px] text-muted-foreground/40">
-        <div className="flex items-center gap-3">
-          <span>FinTrace · Analysis Workspace</span>
+      <footer className="h-8 shrink-0 border-t border-white/[0.06] bg-white/[0.01] flex items-center justify-between px-3 sm:px-6 text-[10px] text-muted-foreground/40">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <span className="hidden sm:inline">FinTrace</span>
           {selectedTicker && <span className="font-mono">{selectedTicker}</span>}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {evidenceCount > 0 && <span>{evidenceCount} citation{evidenceCount !== 1 ? "s" : ""}</span>}
           {totalDurationMs > 0 && <span className="font-mono">{formatDurationShort(totalDurationMs)}</span>}
-          {report && <span className="text-emerald-400/40">Report Ready</span>}
+          {report && <span className="text-emerald-400/40 hidden sm:inline">Report Ready</span>}
         </div>
       </footer>
+
+      <DevDiagnostics
+        selectedTicker={selectedTicker}
+        loading={loading}
+        error={error}
+        report={report}
+        profile={profile}
+        steps={steps}
+        invocations={invocations}
+        totalDurationMs={totalDurationMs}
+      />
     </div>
   );
 }
