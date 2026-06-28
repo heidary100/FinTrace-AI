@@ -14,8 +14,7 @@ import { EvidenceExplorer } from "@/components/ui/evidence-explorer";
 import { ConfidenceAssessment } from "@/components/ui/confidence-assessment";
 import { AnalysisProvenance } from "@/components/ui/analysis-provenance";
 import { MethodologyPanel } from "@/components/ui/methodology-panel";
-import { ProgressiveReport } from "@/components/ui/progressive-report";
-import { ExecutiveBrief } from "@/components/ui/executive-brief";
+import { AnalysisWorkspace } from "@/components/ui/analysis-workspace";
 import type { ActivityStep } from "@/types/agent-activity";
 import type { ToolInvocationEvent } from "@/agents/financial-agent";
 import type { AgentReport, Evidence } from "@/agents/framework";
@@ -180,28 +179,17 @@ export function FinancialIntelligenceWorkspace({
 
         {/* Analysis */}
         <TabsContent value="analysis">
-          <div className="p-4 sm:p-5 space-y-6 max-w-5xl mx-auto">
-            {report ? (
-              <>
-                <ExecutiveBrief report={report} loading={loading && !report.executiveSummary} />
-                <div className="border-t border-white/[0.04] pt-6">
-                  <h3 className={secLabel}>Detailed Analysis</h3>
-                  <ProgressiveReport report={report} loading={loading} error={error} totalDurationMs={totalDurationMs} />
-                </div>
-              </>
-            ) : loading ? (
-              <ExecutiveBrief report={{
-                company: "", ticker: "", filingDate: "", companySnapshot: "", executiveSummary: "",
-                businessOverview: { conclusion: "", evidence: [] }, revenueAnalysis: { conclusion: "", evidence: [] },
-                profitability: { conclusion: "", evidence: [] }, liquidity: { conclusion: "", evidence: [] },
-                debtAnalysis: { conclusion: "", evidence: [] }, growth: { conclusion: "", evidence: [] },
-                riskFactors: [], keyRatios: {}, strengths: [], weaknesses: [],
-                recommendation: { verdict: "hold", rationale: "" }, confidenceScore: { score: 0, reasoning: "" },
-              }} loading />
-            ) : (
-              <div className="flex flex-col items-center justify-center py-20 text-muted-foreground/40 text-sm">Waiting for analysis...</div>
-            )}
-          </div>
+          <AnalysisWorkspace
+            report={report}
+            loading={loading}
+            error={error}
+            steps={steps}
+            invocations={invocations}
+            profile={profile}
+            selectedTicker={selectedTicker}
+            totalDurationMs={totalDurationMs}
+            onRetry={onClose}
+          />
         </TabsContent>
 
         {/* Evidence */}
