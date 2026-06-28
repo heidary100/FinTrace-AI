@@ -23,7 +23,7 @@ export function CompanyGrid({
   className,
   columns = 4,
 }: CompanyGridProps) {
-  const handleSelect = onSelect ?? (() => {});
+  const handleSelect = onSelect;
 
   const gridCols = columns === 4
     ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
@@ -63,7 +63,7 @@ export function CompanyGrid({
             </div>
             <div className={cn("grid gap-4", gridCols)}>
               {tierCompanies.map((company) => (
-                <CompanyCard key={company.ticker} company={company} onSelect={handleSelect} disabled={disabled} isSelected={selectedTicker === company.ticker} />
+                <CompanyCard key={company.ticker} company={company} onSelect={onSelect} disabled={disabled} isSelected={selectedTicker === company.ticker} />
               ))}
             </div>
           </div>
