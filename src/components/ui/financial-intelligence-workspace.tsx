@@ -177,6 +177,7 @@ export function FinancialIntelligenceWorkspace({
       </header>
 
       {/* ── Tab Navigation ──────────────────────────────────── */}
+      <TabsRoot defaultValue="overview" onValueChange={handleTabChange}>
       <div className="border-b border-white/[0.06] bg-white/[0.01] shrink-0">
         <TabsList className="px-3 h-11">
           <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -280,6 +281,7 @@ export function FinancialIntelligenceWorkspace({
           </ErrorBoundary>
         </TabsContent>
       </div>
+      </TabsRoot>
 
       {/* ── Bottom Status Bar ──────────────────────────────── */}
       <footer className="h-8 shrink-0 border-t border-white/[0.06] bg-white/[0.01] flex items-center justify-between px-3 sm:px-6 text-[10px] text-muted-foreground/40">
