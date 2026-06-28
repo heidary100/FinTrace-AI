@@ -215,7 +215,7 @@ export function ReportViewer({ ticker, report, cik, loading = false, totalDurati
 
   return (
     <div className="space-y-4">
-      {reportLoaded && <ExecutiveBrief report={report} totalDurationMs={totalDurationMs} />}
+      {reportLoaded && <ExecutiveBrief report={report} />}
 
       {reportLoaded && (
         <div className="px-4 space-y-3">

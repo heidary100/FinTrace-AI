@@ -3,14 +3,13 @@
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import {
-  FileText, TrendingUp, AlertTriangle, Lightbulb, Gauge,
-  DollarSign, Droplets, Timer, BarChart3,
+  BarChart3, TrendingUp, DollarSign, AlertTriangle, Lightbulb, Gauge,
 } from "lucide-react";
 import type { AgentReport } from "@/agents/framework";
 
 interface ExecutiveBriefProps {
   report: AgentReport;
-  totalDurationMs?: number;
+  loading?: boolean;
 }
 
 const recConfig: Record<string, { label: string; variant: "success" | "warning" | "destructive" | "default" }> = {
@@ -29,6 +28,8 @@ const tierConfig: Record<StatusTier, { border: string; bg: string; dot: string; 
   weak: { border: "border-red-500/15", bg: "bg-red-500/5", dot: "bg-red-400", text: "text-red-400/80" },
   neutral: { border: "border-white/[0.04]", bg: "bg-white/[0.02]", dot: "bg-muted-foreground/20", text: "text-muted-foreground/50" },
 };
+
+/* ─── Premium card ─────────────────────────── */
 
 function PremiumCard({
   icon: Icon,
@@ -61,19 +62,7 @@ function PremiumCard({
   );
 }
 
-function totalCitations(report: AgentReport): number {
-  const sections = [
-    report.businessOverview,
-    report.revenueAnalysis,
-    report.profitability,
-    report.liquidity,
-    report.debtAnalysis,
-    report.growth,
-    ...report.strengths,
-    ...report.weaknesses,
-  ];
-  return sections.reduce((sum, s) => sum + (s.evidence?.length ?? 0), 0);
-}
+/* ─── Derivation helpers ───────────────────── */
 
 function deriveHealthStatus(report: AgentReport): { label: string; status: StatusTier } {
   const margin = report.keyRatios?.netProfitMargin;
@@ -82,7 +71,7 @@ function deriveHealthStatus(report: AgentReport): { label: string; status: Statu
   if (margin && parseFloat(margin.value) > 5) return { label: "Stable", status: "moderate" };
   if (dte && parseFloat(dte.value) > 200) return { label: "Concerning", status: "weak" };
   if (margin) return { label: "Weak", status: "weak" };
-  return { label: "N/A", status: "neutral" };
+  return { label: "—", status: "neutral" };
 }
 
 function deriveGrowth(report: AgentReport): { label: string; status: StatusTier } {
@@ -99,7 +88,7 @@ function deriveGrowth(report: AgentReport): { label: string; status: StatusTier 
     return { label: "Stable", status: "moderate" };
   }
   if (combined.length > 10) return { label: "Stable", status: "moderate" };
-  return { label: "N/A", status: "neutral" };
+  return { label: "—", status: "neutral" };
 }
 
 function deriveProfitability(report: AgentReport): { label: string; status: StatusTier } {
@@ -117,21 +106,7 @@ function deriveProfitability(report: AgentReport): { label: string; status: Stat
     if (val > 8) return { label: roe.value, status: "moderate" };
     return { label: roe.value, status: "weak" };
   }
-  return { label: "N/A", status: "neutral" };
-}
-
-function deriveLiquidity(report: AgentReport): { label: string; status: StatusTier } {
-  const ocf = report.keyRatios?.operatingCashFlowRatio;
-  if (ocf) {
-    const val = parseFloat(ocf.value);
-    if (val > 0.5) return { label: ocf.value, status: "strong" };
-    if (val > 0.2) return { label: ocf.value, status: "moderate" };
-    return { label: ocf.value, status: "weak" };
-  }
-  const liq = report.liquidity.conclusion.toLowerCase();
-  if (liq.includes("strong") || liq.includes("adequate")) return { label: "Adequate", status: "moderate" };
-  if (liq.includes("weak") || liq.includes("concern")) return { label: "Weak", status: "weak" };
-  return { label: "N/A", status: "neutral" };
+  return { label: "—", status: "neutral" };
 }
 
 function deriveRisk(report: AgentReport): { label: string; status: StatusTier } {
@@ -141,27 +116,42 @@ function deriveRisk(report: AgentReport): { label: string; status: StatusTier } 
   return { label: "Elevated", status: "weak" };
 }
 
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms}ms`;
-  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
-  return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
+/* ─── Main component ───────────────────────── */
+
+function SkeletonCards() {
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 sm:px-3.5 sm:py-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="size-3.5 rounded animate-skeleton bg-white/[0.06]" />
+              <div className="h-2.5 w-20 rounded animate-skeleton bg-white/[0.06]" />
+            </div>
+            <div className="size-2 rounded-full animate-skeleton bg-white/[0.06]" />
+          </div>
+          <div className="h-3.5 w-12 rounded animate-skeleton bg-white/[0.06]" />
+          <div className="h-2 w-24 rounded animate-skeleton bg-white/[0.06]" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
-export function ExecutiveBrief({ report, totalDurationMs }: ExecutiveBriefProps) {
+export function ExecutiveBrief({ report, loading }: ExecutiveBriefProps) {
   const rec = recConfig[report.recommendation.verdict] ?? recConfig.hold;
   const health = deriveHealthStatus(report);
   const growth = deriveGrowth(report);
   const profitability = deriveProfitability(report);
-  const liquidity = deriveLiquidity(report);
   const risk = deriveRisk(report);
-  const citations = totalCitations(report);
   const confidenceScore = report.confidenceScore.score;
+
+  const hasData = health.status !== "neutral" || rec.label !== "HOLD";
 
   const cards = [
     { icon: BarChart3, label: "Financial Health", value: health.label, status: health.status, subtitle: "Overall financial condition" },
     { icon: TrendingUp, label: "Growth", value: growth.label, status: growth.status, subtitle: "Revenue trajectory" },
     { icon: DollarSign, label: "Profitability", value: profitability.label, status: profitability.status, subtitle: "Net profit margin" },
-    { icon: Droplets, label: "Liquidity", value: liquidity.label, status: liquidity.status, subtitle: "Cash flow coverage" },
     { icon: AlertTriangle, label: "Risk", value: risk.label, status: risk.status, subtitle: `${report.riskFactors.length} factor${report.riskFactors.length !== 1 ? "s" : ""} identified` },
     {
       icon: Lightbulb, label: "Recommendation",
@@ -173,7 +163,7 @@ export function ExecutiveBrief({ report, totalDurationMs }: ExecutiveBriefProps)
       ),
       subtitle: report.recommendation.rationale.length > 60
         ? `${report.recommendation.rationale.slice(0, 60)}...`
-        : report.recommendation.rationale,
+        : report.recommendation.rationale || "Analysis in progress...",
     },
     {
       icon: Gauge, label: "Confidence",
@@ -181,37 +171,29 @@ export function ExecutiveBrief({ report, totalDurationMs }: ExecutiveBriefProps)
       status: (confidenceScore >= 0.7 ? "strong" : confidenceScore >= 0.4 ? "moderate" : "weak") as StatusTier,
       subtitle: confidenceScore >= 0.7 ? "High data coverage" : confidenceScore >= 0.4 ? "Moderate coverage" : "Limited data",
     },
-    {
-      icon: FileText, label: "Evidence Count",
-      value: String(citations),
-      status: (citations > 10 ? "strong" : citations > 3 ? "moderate" : "weak") as StatusTier,
-      subtitle: `${citations} SEC citation${citations !== 1 ? "s" : ""}`,
-    },
-    {
-      icon: Timer, label: "Execution Time",
-      value: totalDurationMs ? formatDuration(totalDurationMs) : "—",
-      status: (totalDurationMs != null && totalDurationMs < 5000 ? "strong" : totalDurationMs != null && totalDurationMs < 15000 ? "moderate" : "neutral") as StatusTier,
-      subtitle: "Total analysis duration",
-    },
   ];
 
   return (
-    <div className="space-y-3 px-4 py-3">
+    <div className="space-y-3">
       <div className="flex items-center gap-2">
         <Gauge className="size-3.5 text-muted-foreground/40" />
         <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
           Executive Brief
         </span>
         <span className="text-[10px] text-muted-foreground/30 ml-auto">
-          Aggregate metrics summary
+          {loading ? "Awaiting data..." : "Summary of all metrics"}
         </span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
-        {cards.map((card) => (
-          <PremiumCard key={card.label} {...card} />
-        ))}
-      </div>
+      {loading && !hasData ? (
+        <SkeletonCards />
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+          {cards.map((card) => (
+            <PremiumCard key={card.label} {...card} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

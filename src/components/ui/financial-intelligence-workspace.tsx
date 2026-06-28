@@ -3,7 +3,7 @@
 import { useRef, useEffect, useCallback } from "react";
 import { useState } from "react";
 import { TabsRoot, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { AlertTriangle, Gauge, BookOpen } from "lucide-react";
+import { AlertTriangle, Gauge, BookOpen, Lightbulb } from "lucide-react";
 import { CompanyProfileCard } from "@/features/company-profile/components/company-profile-card";
 import { ExecutionTimeline } from "@/components/ui/execution-timeline";
 import { ResearchMetrics } from "@/components/ui/research-metrics";
@@ -12,6 +12,7 @@ import { ConfidenceAssessment } from "@/components/ui/confidence-assessment";
 import { AnalysisProvenance } from "@/components/ui/analysis-provenance";
 import { MethodologyPanel } from "@/components/ui/methodology-panel";
 import { ProgressiveReport } from "@/components/ui/progressive-report";
+import { ExecutiveBrief } from "@/components/ui/executive-brief";
 import type { ActivityStep } from "@/types/agent-activity";
 import type { ToolInvocationEvent } from "@/agents/financial-agent";
 import type { AgentReport, Evidence } from "@/agents/framework";
@@ -136,13 +137,59 @@ export function FinancialIntelligenceWorkspace({
 
           {/* ─── Analysis ─────────────────────────────────────────── */}
           <TabsContent value="analysis">
-            <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
-              <ProgressiveReport
-                report={report}
-                loading={loading}
-                error={error}
-                totalDurationMs={totalDurationMs}
-              />
+            <div className="p-4 sm:p-6 space-y-8 max-w-5xl mx-auto">
+              {report && (
+                <div>
+                  <ExecutiveBrief report={report} loading={loading && !report.executiveSummary} />
+                  <div className="mt-6 border-t border-white/[0.04] pt-6">
+                    <h3 className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50 mb-4">
+                      Detailed Analysis
+                    </h3>
+                    <ProgressiveReport
+                      report={report}
+                      loading={loading}
+                      error={error}
+                      totalDurationMs={totalDurationMs}
+                    />
+                  </div>
+                </div>
+              )}
+              {!report && loading && (
+                <ExecutiveBrief
+                  report={{
+                    company: "", ticker: "", filingDate: "",
+                    companySnapshot: "", executiveSummary: "",
+                    businessOverview: { conclusion: "", evidence: [] },
+                    revenueAnalysis: { conclusion: "", evidence: [] },
+                    profitability: { conclusion: "", evidence: [] },
+                    liquidity: { conclusion: "", evidence: [] },
+                    debtAnalysis: { conclusion: "", evidence: [] },
+                    growth: { conclusion: "", evidence: [] },
+                    riskFactors: [], keyRatios: {},
+                    strengths: [], weaknesses: [],
+                    recommendation: { verdict: "hold", rationale: "" },
+                    confidenceScore: { score: 0, reasoning: "" },
+                  }}
+                  loading
+                />
+              )}
+              {!report && !loading && error && (
+                <ProgressiveReport
+                  report={null}
+                  loading={false}
+                  error={error}
+                  totalDurationMs={totalDurationMs}
+                />
+              )}
+              {!report && !loading && !error && (
+                <div className="flex flex-col items-center justify-center py-20">
+                  <div className="size-12 rounded-full border border-dashed border-white/[0.04] flex items-center justify-center mb-4">
+                    <Lightbulb className="size-5 text-muted-foreground/20" />
+                  </div>
+                  <p className="text-sm text-muted-foreground/40">No analysis data available</p>
+                  <p className="text-xs text-muted-foreground/25 mt-1">Run an analysis to see the executive summary here.</p>
+                </div>
+              )}
             </div>
           </TabsContent>
 
