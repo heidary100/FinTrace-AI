@@ -145,7 +145,15 @@ export default function AnalyzePage({ params }: { params: Promise<{ ticker: stri
 
   const totalDurationMs = invocations.filter((i) => i.durationMs > 0).reduce((sum, i) => sum + i.durationMs, 0);
 
-  if (!ticker) return null;
+  if (!ticker) {
+    return (
+      <div className="flex flex-col items-center justify-center h-screen bg-[#0a0a0f]">
+        <div className="size-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary/60 mx-auto mb-4" />
+        <p className="text-sm text-muted-foreground/50">Loading analysis workspace...</p>
+        <p className="text-xs text-muted-foreground/30 mt-1">Setting up the analysis environment.</p>
+      </div>
+    );
+  }
 
   return (
     <FinancialIntelligenceWorkspace

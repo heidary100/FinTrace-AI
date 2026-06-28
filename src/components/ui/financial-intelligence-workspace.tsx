@@ -45,11 +45,6 @@ function getAllEvidence(report: AgentReport): Evidence[] {
   ];
 }
 
-function countTotalEvidence(report: AgentReport | null): number {
-  if (!report) return 0;
-  return getAllEvidence(report).length;
-}
-
 function formatDurationShort(ms: number): string {
   if (ms < 1000) return `${ms}ms`;
   return `${(ms / 1000).toFixed(1)}s`;
