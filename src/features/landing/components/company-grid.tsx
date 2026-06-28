@@ -26,7 +26,7 @@ export function CompanyGrid({
   const handleSelect = onSelect ?? (() => {});
 
   const gridCols = columns === 4
-    ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+    ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
     : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
 
   if (!groupByTier) {
@@ -57,9 +57,9 @@ export function CompanyGrid({
 
         return (
           <div key={tier}>
-            <div className="mb-5">
-              <h3 className="font-serif text-lg font-semibold">{meta.label}</h3>
-              <p className="text-sm text-muted-foreground mt-0.5">{meta.description}</p>
+            <div className="mb-3 flex items-center gap-3">
+              <h3 className="text-xs font-semibold text-foreground/60 uppercase tracking-wider">{meta.label}</h3>
+              <span className="text-[10px] text-muted-foreground/30">{meta.description}</span>
             </div>
             <div className={cn("grid gap-4", gridCols)}>
               {tierCompanies.map((company) => (

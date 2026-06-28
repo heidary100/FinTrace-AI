@@ -266,17 +266,12 @@ export function HeroSection() {
   return (
     <div className="flex flex-1">
       {/* Main content: Company Selection */}
-      <section className="flex flex-col flex-1 px-8 py-28 border-t border-border/30 min-w-0 dark:border-border/50">
+      <section className="flex flex-col flex-1 px-6 pb-10 min-w-0">
         <div className="max-w-6xl mx-auto w-full">
-          <div className="text-center mb-14">
-            <span className="text-label">
-              Company Analysis
-            </span>
-            <h2 className="text-heading mt-4 text-foreground/90 dark:text-foreground/80">
-              Select a Public Company
-            </h2>
-            <p className="text-body-lg text-muted-foreground/70 dark:text-muted-foreground/60 mt-4 max-w-2xl mx-auto leading-relaxed">
-              Select a publicly traded company to initiate an autonomous analysis. The system retrieves the latest SEC 10-K filing, extracts structured XBRL financial data, computes quantitative metrics, and produces a fully cited research report with traceable evidence.
+          <div className="text-center mb-8">
+            <p className="text-sm text-muted-foreground/50 max-w-xl mx-auto leading-relaxed">
+              Select a company to begin — the analysis completes in seconds and requires
+              only an OpenAI-compatible API key to power the LLM synthesis stage.
             </p>
           </div>
 
