@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Company } from "@/types";
@@ -8,15 +9,25 @@ import { Badge } from "@/components/ui/badge";
 
 interface CompanyCardProps {
   company: Company;
-  onSelect: (ticker: string) => void;
+  onSelect?: (ticker: string) => void;
   disabled?: boolean;
   isSelected?: boolean;
 }
 
 export function CompanyCard({ company, onSelect, disabled = false, isSelected = false }: CompanyCardProps) {
+  const router = useRouter();
+
+  const handleClick = () => {
+    if (onSelect) {
+      onSelect(company.ticker);
+    } else {
+      router.push(`/analyze/${company.ticker}`);
+    }
+  };
+
   return (
     <button
-      onClick={() => onSelect(company.ticker)}
+      onClick={handleClick}
       disabled={disabled}
       className={cn(
         "group relative flex flex-col text-left rounded-xl border border-white/[0.06] bg-white/[0.02] backdrop-blur-sm",
@@ -29,7 +40,6 @@ export function CompanyCard({ company, onSelect, disabled = false, isSelected = 
       )}
     >
       <div className="flex flex-col flex-1 p-4">
-        {/* Header: icon + badges */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex size-9 items-center justify-center rounded-lg bg-white/[0.04] ring-1 ring-white/[0.06] group-hover:ring-white/[0.12] transition-all duration-300">
             <CompanyIcon name={company.icon} className="size-4.5 text-muted-foreground/60" />
@@ -39,15 +49,10 @@ export function CompanyCard({ company, onSelect, disabled = false, isSelected = 
             <Badge variant="outline" className="text-[8px] px-1.5 py-0 font-mono text-muted-foreground/30 border-white/[0.04]">10-K</Badge>
           </div>
         </div>
-
         <h3 className="text-sm font-semibold text-foreground/80 mb-1">{company.name}</h3>
         <p className="text-[11px] text-muted-foreground/50 mb-2 font-medium">{company.sector}</p>
         <p className="text-[12px] text-muted-foreground/60 leading-relaxed line-clamp-2 mb-3">{company.description}</p>
-
-        {company.marketNote && (
-          <p className="text-[11px] mb-2 leading-relaxed line-clamp-1 text-muted-foreground/40">{company.marketNote}</p>
-        )}
-
+        {company.marketNote && <p className="text-[11px] mb-2 leading-relaxed line-clamp-1 text-muted-foreground/40">{company.marketNote}</p>}
         <div className="flex-1" />
         <div className="flex items-center justify-between pt-2 border-t border-white/[0.04] gap-2">
           <span className="text-[10px] text-muted-foreground/30 truncate">SEC 10-K</span>

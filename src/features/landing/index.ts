@@ -1,6 +1,4 @@
-export { HeroSection } from "./components/hero-section";
 export { LandingHero } from "./components/landing-hero";
-export { ProblemStatement } from "./components/problem-statement";
 export { HowItWorks } from "./components/how-it-works";
 export { ResearchContributions } from "./components/research-contributions";
 export { TechPipeline } from "./components/tech-pipeline";
