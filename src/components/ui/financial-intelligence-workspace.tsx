@@ -3,16 +3,15 @@
 import { useRef, useEffect, useCallback } from "react";
 import { useState } from "react";
 import { TabsRoot, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { BookOpen, AlertTriangle, Gauge } from "lucide-react";
+import { AlertTriangle, Gauge, BookOpen } from "lucide-react";
 import { CompanyProfileCard } from "@/features/company-profile/components/company-profile-card";
 import { ExecutionTimeline } from "@/components/ui/execution-timeline";
 import { ResearchMetrics } from "@/components/ui/research-metrics";
-import { ExecutiveBrief } from "@/components/ui/executive-brief";
-import { FinancialHealthSummary } from "@/components/ui/financial-health-summary";
 import { EvidenceExplorer } from "@/components/ui/evidence-explorer";
 import { ConfidenceAssessment } from "@/components/ui/confidence-assessment";
 import { AnalysisProvenance } from "@/components/ui/analysis-provenance";
 import { MethodologyPanel } from "@/components/ui/methodology-panel";
+import { ProgressiveReport } from "@/components/ui/progressive-report";
 import type { ActivityStep } from "@/types/agent-activity";
 import type { ToolInvocationEvent } from "@/agents/financial-agent";
 import type { AgentReport, Evidence } from "@/agents/framework";
@@ -138,40 +137,12 @@ export function FinancialIntelligenceWorkspace({
           {/* ─── Analysis ─────────────────────────────────────────── */}
           <TabsContent value="analysis">
             <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
-              {report ? (
-                <>
-                  <div>
-                    <h3 className={sectionLabel}>Executive Brief</h3>
-                    <ExecutiveBrief report={report} totalDurationMs={totalDurationMs} />
-                  </div>
-                  <div>
-                    <h3 className={sectionLabel}>Financial Analysis</h3>
-                    <FinancialHealthSummary report={report} />
-                  </div>
-                </>
-              ) : loading ? (
-                <div className="flex flex-col items-center justify-center py-20">
-                  <div className="size-10 animate-spin rounded-full border-2 border-primary/20 border-t-primary/60 mx-auto mb-4" />
-                  <p className="text-sm text-muted-foreground/50">Processing analysis...</p>
-                  <p className="text-xs text-muted-foreground/30 mt-1">Computing ratios and generating report sections.</p>
-                </div>
-              ) : error ? (
-                <div className="flex flex-col items-center justify-center py-20">
-                  <div className="size-12 rounded-full border border-red-500/10 bg-red-500/5 flex items-center justify-center mb-4">
-                    <AlertTriangle className="size-5 text-red-400/60" />
-                  </div>
-                  <p className="text-sm text-red-400/70">{error}</p>
-                  <p className="text-xs text-muted-foreground/30 mt-1">The analysis pipeline encountered an error. Try selecting another company.</p>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-20">
-                  <div className="size-12 rounded-full border border-dashed border-white/[0.04] flex items-center justify-center mb-4">
-                    <BookOpen className="size-5 text-muted-foreground/20" />
-                  </div>
-                  <p className="text-sm text-muted-foreground/40">No analysis data available</p>
-                  <p className="text-xs text-muted-foreground/25 mt-1">Run an analysis on a selected company to populate this view.</p>
-                </div>
-              )}
+              <ProgressiveReport
+                report={report}
+                loading={loading}
+                error={error}
+                totalDurationMs={totalDurationMs}
+              />
             </div>
           </TabsContent>
 
