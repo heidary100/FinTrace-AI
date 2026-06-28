@@ -177,7 +177,7 @@ export function FinancialIntelligenceWorkspace({
       </header>
 
       {/* ── Tab Navigation ──────────────────────────────────── */}
-      <TabsRoot defaultValue="overview" onValueChange={handleTabChange}>
+      <TabsRoot defaultValue="overview" onValueChange={handleTabChange} className="flex flex-col min-h-0 flex-1">
       <div className="border-b border-white/[0.06] bg-white/[0.01] shrink-0">
         <TabsList className="px-3 h-11">
           <TabsTrigger value="overview">Overview</TabsTrigger>

@@ -78,7 +78,7 @@ export function AnalysisWorkspace({
   return (
     <div className="p-4 sm:p-5">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 max-w-6xl mx-auto">
-        <div className="lg:col-span-1 lg:sticky lg:top-0 lg:self-start space-y-4">
+        <div className="lg:col-span-1 space-y-4">
           <Sidebar
             report={report}
             steps={steps}
@@ -89,7 +89,7 @@ export function AnalysisWorkspace({
             selectedTicker={selectedTicker}
           />
         </div>
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 min-w-0">
           <AnalysisContent
             report={report}
             loading={loading}
