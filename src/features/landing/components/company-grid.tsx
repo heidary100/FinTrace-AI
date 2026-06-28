@@ -26,21 +26,23 @@ export function CompanyGrid({
   const handleSelect = onSelect ?? (() => {});
 
   const gridCols = columns === 4
-    ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
+    ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
     : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
 
   if (!groupByTier) {
     return (
-      <div className={cn("grid gap-4", gridCols, className)}>
-        {companies.map((company) => (
-          <CompanyCard
-            key={company.ticker}
-            company={company}
-            onSelect={handleSelect}
-            disabled={disabled}
-            isSelected={selectedTicker === company.ticker}
-          />
-        ))}
+      <div className={cn("px-4 sm:px-6 max-w-7xl mx-auto pb-8", className)}>
+        <div className={cn("grid gap-3 sm:gap-4", gridCols)}>
+          {companies.map((company) => (
+            <CompanyCard
+              key={company.ticker}
+              company={company}
+              onSelect={handleSelect}
+              disabled={disabled}
+              isSelected={selectedTicker === company.ticker}
+            />
+          ))}
+        </div>
       </div>
     );
   }
@@ -52,9 +54,7 @@ export function CompanyGrid({
       {tiers.map((tier) => {
         const tierCompanies = companies.filter((c) => c.tier === tier);
         if (tierCompanies.length === 0) return null;
-
         const meta = COMPANY_TIERS[tier];
-
         return (
           <div key={tier}>
             <div className="mb-3 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
@@ -63,13 +63,7 @@ export function CompanyGrid({
             </div>
             <div className={cn("grid gap-4", gridCols)}>
               {tierCompanies.map((company) => (
-                <CompanyCard
-                  key={company.ticker}
-                  company={company}
-                  onSelect={handleSelect}
-                  disabled={disabled}
-                  isSelected={selectedTicker === company.ticker}
-                />
+                <CompanyCard key={company.ticker} company={company} onSelect={handleSelect} disabled={disabled} isSelected={selectedTicker === company.ticker} />
               ))}
             </div>
           </div>
